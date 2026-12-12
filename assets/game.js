@@ -1,7 +1,7 @@
 'use strict';
 const el=id=>document.getElementById(id);
 const data=[
- {name:'Trái cây',icon:'🍓',tint:'#ffd7cb',list:[['xoai','Xoài','🥭','fruit'],['dau','Dâu tây','🍓','fruit'],['vietquat','Việt quất','🫐','pop'],['dua','Dưa hấu','🍉','crunch'],['nho','Nho tím','🍇','pop']]},
+ {name:'Trái cây',icon:'🍓',tint:'#ffd7cb',list:[['xoai','Xoài','🥭','mango'],['dau','Dâu tây','🍓','fruit'],['vietquat','Việt quất','🫐','pop'],['dua','Dưa hấu','🍉','melon'],['nho','Nho tím','🍇','grape']]},
  {name:'Đồ ngọt',icon:'🍮',tint:'#ffebaa',list:[['flan','Bánh flan','🍮','soft'],['mochi','Mochi','🍡','soft'],['kem','Kem vani','🍦','soft'],['banh','Bánh kem','🍰','soft'],['biscuit','Bánh quy','🍪','crunch']]},
  {name:'Món mặn',icon:'🥟',tint:'#d9efd4',list:[['sushi','Sushi','🍣','soft'],['hacao','Há cảo','🥟','soft'],['com','Cơm nắm','🍙','soft'],['tempura','Tôm tempura','🍤','crunch'],['khoai','Khoai tây chiên','🍟','crunch']]},
  {name:'Đồ uống',icon:'🧋',tint:'#e8d9fa',list:[['taro','Trà sữa','🧋','sip'],['sinh','Sinh tố dâu','🥤','sip'],['mat','Trà xanh','🍵','sip'],['sua','Sữa tươi','🥛','sip'],['dua2','Nước dừa','🥥','sip']]}
@@ -43,11 +43,17 @@ const FX={
  dropDrink:[[0,.11,1650,.07,1860,1510,.05,5],[.07,.18,1160,.11,620,395,.035,2],[.19,.09,760,.08,500,291,.031,2]],
  soft:[[0,.19,660,.12,214,133,.035,1],[.38,.17,550,.10,0,0,0,1],[.79,.19,710,.10,235,155,.030,1],[1.18,.14,610,.10,0,0,0,1],[1.60,.15,660,.09,200,143,.028,1]],
  fruit:[[0,.065,3650,.20,830,490,.04,2],[.075,.12,1680,.14,380,260,.033,1.4],[.43,.067,3430,.18,720,435,.038,2],[.50,.09,1520,.11,320,210,.037,1.3],[.90,.085,2850,.17,650,475,.032,2],[1.31,.05,3700,.15,530,330,.028,2],[1.38,.12,1250,.12,310,185,.032,1.2],[1.76,.10,1980,.10,318,220,.027,1.4]],
+ // Mango: soft pressure and pulp, no high-frequency crack.
+ mango:[[0,.16,670,.15,250,160,.047,1.1],[.10,.15,1080,.068,328,217,.024,1.6],[.52,.18,620,.118,221,143,.034,1.2],[.96,.23,880,.081,285,168,.029,1.4],[1.39,.17,580,.081,195,121,.029,1.2]],
+ // Watermelon: one crisp break, then lower, wetter pulses that soften.
+ melon:[[0,.05,3940,.25,970,650,.044,1.3],[.036,.116,2280,.16,450,239,.044,2],[.112,.16,1290,.11,620,331,.025,4],[.46,.075,3160,.17,0,0,0,1.45],[.502,.17,1210,.13,440,259,.033,3],[.98,.08,2640,.13,0,0,0,1.6],[1.04,.17,1120,.12,400,240,.03,3],[1.51,.092,1990,.09,0,0,0,1.4],[1.56,.20,710,.08,334,192,.03,2.4]],
+ // Grape: taut skin pops once; the rest is mostly juice and soft chewing.
+ grape:[[0,.038,3170,.17,1430,500,.104,3.4],[.033,.090,1600,.13,645,238,.062,4.8],[.16,.15,1120,.094,321,180,.033,2],[.53,.21,860,.10,274,168,.03,1.8],[.99,.18,690,.084,279,151,.028,1.6],[1.40,.16,750,.07,230,124,.023,1.5]],
  pop:[[0,.08,2880,.15,950,470,.056,2],[.11,.12,1360,.12,430,250,.039,2],[.49,.073,2830,.14,880,401,.046,2],[.90,.09,1995,.12,775,353,.040,2],[1.37,.065,2450,.15,780,370,.041,2],[1.49,.14,1100,.09,330,160,.035,1.6]],
  crunch:[[0,.105,4620,.25,0,0,0,1.4],[.064,.07,2770,.17,0,0,0,1.2],[.39,.094,4300,.23,0,0,0,1.6],[.51,.072,2300,.16,0,0,0,1.1],[.85,.115,4000,.21,0,0,0,1.5],[1.22,.10,3180,.19,0,0,0,1.5],[1.61,.077,4220,.17,0,0,0,1.5],[1.74,.08,2120,.12,0,0,0,1.1]],
  sip:[[0,.46,1530,.14,540,285,.06,5],[.31,.17,950,.11,459,328,.048,3],[.65,.49,1310,.15,511,250,.055,4],[.91,.11,780,.11,440,221,.054,5],[1.15,.51,1640,.14,490,275,.057,4],[1.55,.105,890,.12,510,260,.065,5]]
 };
-const TASTE_MS={soft:1840,fruit:2030,pop:1890,crunch:2050,sip:1770};
+const TASTE_MS={soft:1840,mango:1690,fruit:2030,melon:2030,grape:1700,pop:1890,crunch:2050,sip:1770};
 function audio(type){
  if(!enabled)return;
  try{
@@ -61,7 +67,7 @@ function audio(type){
    for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1;
    const src=ctx.createBufferSource();src.buffer=noise;
    const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=centre;filter.Q.value=q;
-   if(type==='sip')filter.frequency.exponentialRampToValueAtTime(centre*.67,t+duration);
+   if(type==='sip'||((type==='grape'||type==='melon')&&centre<1800))filter.frequency.exponentialRampToValueAtTime(centre*.66,t+duration);
    const gain=ctx.createGain();gain.gain.setValueAtTime(.0001,t);
    gain.gain.linearRampToValueAtTime(noiseGain,t+Math.min(.024,duration*.24));
    gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
@@ -79,7 +85,8 @@ function audio(type){
 function animateOnce(node,cl){
  node.classList.remove(cl);void node.offsetWidth;node.classList.add(cl);
 }
-function isCrisp(type){return type==='crunch'||type==='fruit'||type==='pop';}
+function isCrisp(type){return type==='crunch';}
+function isJuicy(type){return ['fruit','pop','melon','grape'].includes(type);}
 function updateHand(){
  document.querySelector('main').dataset.hand=hand;
  el('handed').textContent=hand==='left'?'Tay trái':'Tay phải';
@@ -179,14 +186,14 @@ function catchFood(){const list=data[category].list;return list[picks[category]+
 function add(f){
  if(plate.length>=5){setHint('Đĩa đầy rồi, cho Mây nếm nhé!');return;}
  plate.push(f);
- audio(f[3]==='sip'?'dropDrink':f[3]==='fruit'||f[3]==='pop'?'dropJuicy':isCrisp(f[3])?'dropCrisp':'dropSoft');
+ audio(f[3]==='sip'?'dropDrink':isJuicy(f[3])?'dropJuicy':isCrisp(f[3])?'dropCrisp':'dropSoft');
  renderActions();animateOnce(el('plate'),'landing');setHint(f[3]==='sip'?'Đã rót xong. Cho Mây uống thử nhé!':'Kéo món về phía Mây hoặc bấm Nếm thử.');
 }
 function stopTasting(q, speak){
  if(tasting!==q)return;
  tasting=null;clearTimeout(q.timer);
  const cat=el('cat');
- cat.classList.remove('chew','sip');
+ cat.classList.remove('chew','sip');el('taste-food').textContent='';
  track.volume=.26;
  if(!speak){renderActions();return;}
  animateOnce(cat,'happy');
@@ -199,7 +206,8 @@ function taste(i){
  seen.add(f[0]);save(key,JSON.stringify([...seen]));
  const cat=el('cat'), action=type==='sip'?'hút ':'nhai ';
  tasting={type,food:f,clip,timer:0};
- const q=tasting;cat.style.setProperty('--taste-time',ms+'ms');
+ const q=tasting;el('taste-food').textContent=f[2];animateOnce(el('taste-food'),'morsel');
+ cat.style.setProperty('--taste-time',ms+'ms');
  caption.hidden=true;clearTimeout(capTimer);cat.classList.remove('happy','chew','sip');
  animateOnce(cat,type==='sip'?'sip':'chew');
  setHint('Mây đang '+action+f[1].toLocaleLowerCase('vi')+'…');

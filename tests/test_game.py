@@ -56,6 +56,12 @@ with sync_playwright() as w:
     started=p.evaluate('performance.now()')
     clip_count=p.evaluate('Object.values(window.BEP_VOICE).reduce((a,b)=>a+b.length,0)')
     assert clip_count==160
+    profiles=p.evaluate('''() => {
+      const fruit=Object.fromEntries(data[0].list.map(x=>[x[0],x[3]]));
+      return [fruit.xoai,fruit.nho,fruit.dua,FX.mango[0][2],FX.grape[0][2],FX.melon[0][2]];
+    }''')
+    assert profiles==['mango','grape','melon',670,3170,3940]
+    assert p.locator('#taste-food').inner_text()=='🍮'
     p.wait_for_function('!document.querySelector("#mayvoice").paused')
     assert p.evaluate('performance.now()')-started>=1500
     assert p.locator('#voice-caption').inner_text() in p.evaluate('BEP_VOICE.flan.map(c=>c[3])')
@@ -115,6 +121,6 @@ with sync_playwright() as w:
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
     assert not errors, errors
-    print('PASS: scoop/drop cues, separate chewing and sipping animations, voice waits for chew, 160 voice lines, real audio playback, caption, voice mute persistence, no repeated lines within each round, grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
+    print('PASS: mango/grape/watermelon have separate impact textures, animated bite, scoop/drop cues, separate chewing and sipping animations, voice waits for chew, 160 voice lines, real audio playback, caption, voice mute persistence, no repeated lines within each round, grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
     b.close()
 server.shutdown()
