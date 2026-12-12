@@ -1,8 +1,8 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bếp Mây ASMR</title><link rel="stylesheet" href="game.css">
 <main>
-<header><div class="brand">☁ <span>Bếp Mây</span> <small>ASMR</small></div><div class="actions"><button id="music" aria-label="Nhạc nền" aria-pressed="true">♫</button><button id="audio" aria-label="Âm thanh ASMR" aria-pressed="true">🔊</button><button id="openbook" aria-label="Sổ món đã nếm">📖 <b>Sổ món</b></button></div></header>
+<header><div class="brand">☁ <span>Bếp Mây</span> <small>ASMR</small></div><div class="actions"><button id="handed" aria-label="Đổi tay cầm thìa" title="Đổi tay cầm thìa">Tay phải</button><button id="music" aria-label="Nhạc nền" aria-pressed="true">♫</button><button id="audio" aria-label="Âm thanh ASMR" aria-pressed="true">🔊</button><button id="openbook" aria-label="Sổ món đã nếm">📖 <b>Sổ món</b></button></div></header>
 <section class="play" aria-label="Gian bếp">
-<div class="left"><div class="zone" id="zone"><div class="scoop" id="spoon" aria-hidden="true"></div><div id="bowl" class="bowl"><div class="bowl-back"></div><div class="foods" id="foods"></div><div class="bowl-front"><span>✿</span></div></div></div></div>
+<div class="left"><div class="zone" id="zone"><div class="scoop" id="spoon"><span class="spoon-tip" id="spoon-tip" aria-hidden="true"></span><button class="spoon-grip" id="spoon-grip" aria-label="Cán thìa: giữ để nhấc và kéo" title="Cầm vào cán thìa"></button></div><div id="bowl" class="bowl"><div class="bowl-back"></div><div class="foods" id="foods"></div><div class="bowl-front"><span>✿</span></div></div></div></div>
 <div class="right"><div id="cat" role="img" aria-label="Mèo đầu bếp đang đợi nếm">
 <svg viewBox="0 0 326 242" aria-hidden="true">
 <defs><linearGradient id="fur" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff6df"/><stop offset="1" stop-color="#ffd5aa"/></linearGradient><linearGradient id="hat" x2="1" y2="1"><stop stop-color="#e0f5d4"/><stop offset="1" stop-color="#87ba9f"/></linearGradient></defs>
@@ -22,7 +22,7 @@
 </svg><div id="hearts" aria-hidden="true">♥</div>
 </div><div id="plate" class="plate" aria-label="Đĩa đã múc"><div id="served"></div></div><button id="taste" class="taste" disabled>Nếm thử</button></div>
 </section>
-<div id="hint" aria-live="polite">Kéo muỗng qua tô để múc, rồi thả lên đĩa.</div>
+<div id="hint" aria-live="polite">Giữ cán thìa, đưa đầu thìa vào tô rồi thả món lên đĩa.</div>
 <footer id="categories" aria-label="Nhóm món"></footer>
 </main>
 <dialog id="book"><div class="bookhead"><div><h1>Sổ món của Mây</h1><div id="count"></div></div><button id="closebook" aria-label="Đóng sổ">✕</button></div><div id="entries"></div></dialog>

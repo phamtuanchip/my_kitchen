@@ -6,10 +6,10 @@ const data=[
  {name:'Món mặn',icon:'🥟',tint:'#d9efd4',list:[['sushi','Sushi','🍣','soft'],['hacao','Há cảo','🥟','soft'],['com','Cơm nắm','🍙','soft'],['tempura','Tôm tempura','🍤','crunch'],['khoai','Khoai tây chiên','🍟','crunch']]},
  {name:'Đồ uống',icon:'🧋',tint:'#e8d9fa',list:[['taro','Trà sữa','🧋','sip'],['sinh','Sinh tố dâu','🥤','sip'],['mat','Trà xanh','🍵','sip'],['sua','Sữa tươi','🥛','sip'],['dua2','Nước dừa','🥥','sip']]}
 ];
-const key='bepmay.book.v1'; const volKey='bepmay.audio.v1'; const musicKey='bepmay.music.v1';
+const key='bepmay.book.v1'; const volKey='bepmay.audio.v1'; const musicKey='bepmay.music.v1'; const handKey='bepmay.hand.v1';
 const all=data.flatMap(g=>g.list.map(f=>({f,tint:g.tint})));
-let seen=new Set(), enabled=true, musicOn=true;
-try{const raw=JSON.parse(localStorage.getItem(key)||'[]'); if(Array.isArray(raw))seen=new Set(raw.filter(k=>all.some(a=>a.f[0]===k))); enabled=localStorage.getItem(volKey)!=='off'; musicOn=localStorage.getItem(musicKey)!=='off'}catch(_){}
+let seen=new Set(), enabled=true, musicOn=true, hand='right';
+try{const raw=JSON.parse(localStorage.getItem(key)||'[]'); if(Array.isArray(raw))seen=new Set(raw.filter(k=>all.some(a=>a.f[0]===k))); enabled=localStorage.getItem(volKey)!=='off'; musicOn=localStorage.getItem(musicKey)!=='off'; hand=localStorage.getItem(handKey)==='left'?'left':'right'}catch(_){}
 function save(k,v){try{localStorage.setItem(k,v)}catch(_){}}
 const track=el('musictrack');
 track.volume=.26;
@@ -59,6 +59,18 @@ function audio(type){
   }
  }catch(_){}
 }
+function updateHand(){
+ document.querySelector('main').dataset.hand=hand;
+ el('handed').textContent=hand==='left'?'Tay trái':'Tay phải';
+ el('handed').title=hand==='left'?'Đổi sang tay phải':'Đổi sang tay trái';
+}
+el('handed').onclick=()=>{
+ if(drag)return;
+ hand=hand==='left'?'right':'left';
+ save(handKey,hand);updateHand();
+ setHint('Giữ cán thìa, đưa đầu thìa vào tô rồi thả món lên đĩa.');
+};
+updateHand();
 function food(f){const s=document.createElement('span');s.className='food';s.textContent=f[2];s.title=f[1];return s;}
 function renderBowl(){
  const list=data[category].list;el('foods').replaceChildren(...Array.from({length:8},(_,i)=>{
@@ -95,10 +107,16 @@ function start(e,source,i=-1){
  if(source==='plate'){
   const s=food(plate[i]); s.classList.add('ghost'); document.body.appendChild(s); drag.ghost=s;
  }else {
-  const s=el('spoon');s.classList.add('dragging');
-  if(inside(e,el('bowl')))loadScoop();
+  const s=el('spoon'), box=s.getBoundingClientRect();
+  drag.offX=(box.left+box.right)/2-e.clientX;
+  drag.offY=(box.top+box.bottom)/2-e.clientY;
+  s.classList.add('dragging');
  }
  move(e);
+}
+function tipInside(target){
+ const b=el('spoon-tip').getBoundingClientRect();
+ return inside({clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2},target);
 }
 function loadScoop(){
  if(!drag||drag.loaded||drag.source!=='bowl') return;
@@ -109,20 +127,22 @@ function loadScoop(){
 function move(e){
  if(!drag||e.pointerId!==drag.id)return;
  if(drag.source==='bowl'){
-  const s=el('spoon');s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';
-  if(inside(e,el('bowl')))loadScoop();
+  const s=el('spoon');s.style.left=(e.clientX+drag.offX)+'px';s.style.top=(e.clientY+drag.offY)+'px';
+  if(tipInside(el('bowl')))loadScoop();
  }else {
   drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
  }
 }
 function end(e,cancel=false){
  if(!drag||e.pointerId!==drag.id)return;
+ if(!cancel&&drag.source==='bowl')move(e);
  const d=drag;drag=null;
  const moved=Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>15;
  if(d.source==='bowl'){
-  const s=el('spoon');s.removeAttribute('style');s.classList.remove('dragging','loaded');s.replaceChildren();
+  const overPlate=tipInside(el('plate'));
+  const s=el('spoon');s.removeAttribute('style');s.classList.remove('dragging','loaded');s.querySelectorAll('.food').forEach(n=>n.remove());
   el('plate').classList.remove('ready');
-  if(!cancel&&d.fromBowl&&(!moved||inside(e,el('plate')))){
+  if(!cancel&&d.fromBowl&&overPlate){
    if(plate.length<5){add(catchFood());renderBowl()}else setHint('Đĩa đầy rồi, cho Mây nếm nhé!');
   }
  }else{
@@ -130,11 +150,11 @@ function end(e,cancel=false){
   if(!cancel&&(!moved||inside(e,el('cat'))))taste(d.i);
  }
 }
-const zone=el('zone');zone.setAttribute('role','button');zone.tabIndex=0;zone.setAttribute('aria-label','Múc một món');
-zone.addEventListener('pointerdown',e=>start(e,'bowl'));
-zone.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(plate.length<5){audio('scoop');add(catchFood());renderBowl()}}});
+const grip=el('spoon-grip');
+grip.addEventListener('pointerdown',e=>start(e,'bowl'));
+grip.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(plate.length<5){audio('scoop');add(catchFood());renderBowl()}}});
 el('plate').addEventListener('pointerdown',e=>{if(!plate.length)return; const i=Number(e.target.closest('[data-index]')?.dataset.index??0);start(e,'plate',i);});
-for(const id of ['zone','plate']){
+for(const id of ['spoon-grip','plate']){
  el(id).addEventListener('pointermove',move);el(id).addEventListener('pointerup',e=>end(e));
  el(id).addEventListener('pointercancel',e=>end(e,true));el(id).addEventListener('lostpointercapture',e=>end(e,true));
 }
@@ -144,7 +164,7 @@ data.forEach((g,i)=>{
  const b=document.createElement('button');b.style.setProperty('--tint',g.tint);
  const icon=document.createElement('span');icon.className='ico';icon.setAttribute('aria-hidden','true');icon.textContent=g.icon;
  const label=document.createElement('span');label.textContent=g.name;b.append(icon,label);
- b.onclick=()=>{category=i;audio('tab');renderBowl();renderActions();setHint('Múc '+g.name.toLocaleLowerCase('vi')+' vào đĩa, hoặc chạm vào tô.');};
+ b.onclick=()=>{category=i;audio('tab');renderBowl();renderActions();setHint('Múc '+g.name.toLocaleLowerCase('vi')+' vào đĩa bằng cán thìa.');};
  el('categories').append(b);
 });
 const book=el('book');

@@ -25,10 +25,20 @@ with sync_playwright() as w:
     p.get_by_role('button',name='Đồ ngọt').click()
     bowl,plate=center(p,'#bowl'),center(p,'#plate')
     touch=c.new_cdp_session(p)
-    def gesture(a,b):
-        for event,point in [('touchStart',a),('touchMove',((3*a[0]+b[0])/4,(3*a[1]+b[1])/4)),('touchMove',b),('touchEnd',None)]:
+    def route(*points):
+        for event,point in [('touchStart',points[0]),*[('touchMove',pt) for pt in points[1:]],('touchEnd',None)]:
             touch.send('Input.dispatchTouchEvent',{'type':event,'touchPoints':[] if point is None else [{'x':point[0],'y':point[1]}]})
-    gesture(bowl,plate)
+    def gesture(a,b):
+        route(a,((3*a[0]+b[0])/4,(3*a[1]+b[1])/4),b)
+    def scoop_to_plate():
+        grip,tip=center(p,'#spoon-grip'),center(p,'#spoon-tip')
+        d=(grip[0]-tip[0],grip[1]-tip[1])
+        route(grip,(bowl[0]+d[0],bowl[1]+d[1]),(plate[0]+d[0],plate[1]+d[1]))
+    assert center(p,'#spoon-grip')[0]>center(p,'#spoon-tip')[0]
+    p.locator('#bowl').tap()
+    gesture(center(p,'#spoon-tip'),plate)
+    assert p.locator('#served .food').count()==0
+    scoop_to_plate()
     assert p.locator('#served .food').count()==1
     p.locator('#openbook').click()
     assert p.locator('#count').inner_text()=='0/20 món đã nếm'
@@ -51,20 +61,28 @@ with sync_playwright() as w:
     p.locator('#openbook').click()
     assert p.locator('#count').inner_text()=='1/20 món đã nếm'
     p.locator('#closebook').click()
+    p.locator('#handed').click()
+    assert p.locator('#handed').inner_text()=='Tay trái'
+    assert center(p,'#spoon-grip')[0]<center(p,'#spoon-tip')[0]
+    scoop_to_plate()
+    assert p.locator('#served .food').count()==1
+    p.locator('#taste').click()
+    p.reload()
+    assert p.locator('#handed').inner_text()=='Tay trái'
     for g in ['Trái cây','Đồ ngọt','Món mặn','Đồ uống']:
         p.get_by_role('button',name=g).click()
         assert p.get_by_role('button',name=g).get_attribute('aria-pressed')=='true'
-        p.locator('#bowl').tap()
+        scoop_to_plate()
         assert p.locator('#served .food').count()==1
         p.locator('#taste').click()
     assert p.locator('#served .food').count()==0
     p.get_by_role('button',name='Trái cây').click()
-    for i in range(6):p.locator('#bowl').tap()
+    for i in range(6):scoop_to_plate()
     assert p.locator('#served .food').count()==5
     p.screenshot(path=str(root/'dist'/'Bep-May-Demo-Touch.png'))
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
     assert not errors, errors
-    print('PASS: drag and drop with touch, feeding, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
+    print('PASS: grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
     b.close()
 server.shutdown()
