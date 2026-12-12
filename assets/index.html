@@ -1,0 +1,29 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bếp Mây ASMR</title><link rel="stylesheet" href="game.css">
+<main>
+<header><div class="brand">☁ <span>Bếp Mây</span> <small>ASMR</small></div><div class="actions"><button id="audio" aria-label="Âm thanh" aria-pressed="true">♫</button><button id="openbook" aria-label="Sổ món đã nếm">📖 <b>Sổ món</b></button></div></header>
+<section class="play" aria-label="Gian bếp">
+<div class="left"><div class="zone" id="zone"><div class="scoop" id="spoon" aria-hidden="true"></div><div id="bowl" class="bowl"><div class="bowl-back"></div><div class="foods" id="foods"></div><div class="bowl-front"><span>✿</span></div></div></div></div>
+<div class="right"><div id="cat" role="img" aria-label="Mèo đầu bếp đang đợi nếm">
+<svg viewBox="0 0 326 242" aria-hidden="true">
+<defs><linearGradient id="fur" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff6df"/><stop offset="1" stop-color="#ffd5aa"/></linearGradient><linearGradient id="hat" x2="1" y2="1"><stop stop-color="#e0f5d4"/><stop offset="1" stop-color="#87ba9f"/></linearGradient></defs>
+<path d="M264 213q47 5 46-37q0-17-13-17q-11 0-10 14q1 15-22 12" fill="#ffd4af" stroke="#a46764" stroke-width="5"/>
+<ellipse cx="164" cy="192" rx="84" ry="42" fill="url(#fur)" stroke="#a46764" stroke-width="5"/>
+<path d="M75 116L74 37Q75 25 89 32L134 61Q166 49 191 59L235 31Q250 23 253 39L253 113Q278 145 258 171Q235 207 164 206Q90 205 69 171Q49 143 75 116Z" fill="url(#fur)" stroke="#a46764" stroke-width="5"/>
+<path d="M83 83L85 46L115 66M209 66L243 44L244 82" fill="#f6aeb4"/>
+<path d="M82 112Q62 76 98 56Q129 33 177 39Q233 41 250 81L250 113Q182 77 82 112Z" fill="url(#hat)" stroke="#54896c" stroke-width="5"/>
+<path d="M102 59q16 15 13 43M135 46q14 12 13 49M175 43q10 18 12 52M207 52q8 20 8 48M81 89q89-35 159-13" stroke="#fff9df" stroke-width="7" opacity=".38" fill="none"/>
+<g class="flower" transform="translate(222 78)" fill="#fff4db"><ellipse cy="-9" rx="6" ry="12"/><ellipse cy="9" rx="6" ry="12"/><ellipse cx="-9" rx="12" ry="6"/><ellipse cx="9" rx="12" ry="6"/><circle r="6" fill="#f6bf60"/></g>
+<ellipse cx="96" cy="155" rx="17" ry="9" fill="#f2a6aa"/><ellipse cx="232" cy="155" rx="17" ry="9" fill="#f2a6aa"/>
+<path d="M110 136q11-13 24 0m59 0q12-13 24 0m-59 6q6-5 12 0l-6 6Z" stroke="#643d4e" stroke-width="4" stroke-linecap="round" fill="none"/>
+<path class="smile" d="M145 155q9 14 19 2q10 12 19-2" stroke="#643d4e" stroke-linecap="round" stroke-width="4" fill="none"/>
+<ellipse class="bite" cx="164" cy="163" rx="17" ry="11" fill="#94476a"/>
+<path d="M137 203q11 6 24 3q13 3 28-3l6 20q-21 3-31-9q-11 12-33 9Z" fill="#85ba9b" stroke="#54896c" stroke-width="4"/>
+<ellipse cx="104" cy="206" rx="22" ry="14" fill="#fff5db" stroke="#a46764" stroke-width="4"/><ellipse cx="224" cy="206" rx="22" ry="14" fill="#fff5db" stroke="#a46764" stroke-width="4"/>
+</svg><div id="hearts" aria-hidden="true">♥</div>
+</div><div id="plate" class="plate" aria-label="Đĩa đã múc"><div id="served"></div></div><button id="taste" class="taste" disabled>Nếm thử</button></div>
+</section>
+<div id="hint" aria-live="polite">Kéo muỗng qua tô để múc, rồi thả lên đĩa.</div>
+<footer id="categories" aria-label="Nhóm món"></footer>
+</main>
+<dialog id="book"><div class="bookhead"><div><h1>Sổ món của Mây</h1><div id="count"></div></div><button id="closebook" aria-label="Đóng sổ">✕</button></div><div id="entries"></div></dialog>
+<script src="game.js"></script></html>
