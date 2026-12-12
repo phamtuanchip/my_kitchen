@@ -1,7 +1,7 @@
 'use strict';
 const el=id=>document.getElementById(id);
 const data=[
- {name:'Trái cây',icon:'🍓',tint:'#ffd7cb',list:[['xoai','Xoài','🥭','soft'],['dau','Dâu tây','🍓','soft'],['vietquat','Việt quất','🫐','pop'],['dua','Dưa hấu','🍉','crunch'],['nho','Nho tím','🍇','pop']]},
+ {name:'Trái cây',icon:'🍓',tint:'#ffd7cb',list:[['xoai','Xoài','🥭','fruit'],['dau','Dâu tây','🍓','fruit'],['vietquat','Việt quất','🫐','pop'],['dua','Dưa hấu','🍉','crunch'],['nho','Nho tím','🍇','pop']]},
  {name:'Đồ ngọt',icon:'🍮',tint:'#ffebaa',list:[['flan','Bánh flan','🍮','soft'],['mochi','Mochi','🍡','soft'],['kem','Kem vani','🍦','soft'],['banh','Bánh kem','🍰','soft'],['biscuit','Bánh quy','🍪','crunch']]},
  {name:'Món mặn',icon:'🥟',tint:'#d9efd4',list:[['sushi','Sushi','🍣','soft'],['hacao','Há cảo','🥟','soft'],['com','Cơm nắm','🍙','soft'],['tempura','Tôm tempura','🍤','crunch'],['khoai','Khoai tây chiên','🍟','crunch']]},
  {name:'Đồ uống',icon:'🧋',tint:'#e8d9fa',list:[['taro','Trà sữa','🧋','sip'],['sinh','Sinh tố dâu','🥤','sip'],['mat','Trà xanh','🍵','sip'],['sua','Sữa tươi','🥛','sip'],['dua2','Nước dừa','🥥','sip']]}
@@ -31,34 +31,55 @@ document.addEventListener('keydown',musicGesture);
 document.addEventListener('visibilitychange',syncMusic);
 el('music').onclick=()=>{interacted=true;musicOn=!musicOn;save(musicKey,musicOn?'on':'off');syncMusic()};
 syncMusic();
-let category=0; const picks=[0,0,0,0]; let plate=[]; let drag=null; let timer; let ctx=null;
+let category=0; const picks=[0,0,0,0]; let plate=[]; let drag=null; let ctx=null, fxBus=null;
+let tasting=null;
+// [time offset, duration, noise centre, noise level, bell start, bell end, bell level, resonance].
+const FX={
+ tab:[[0,.10,730,.045,710,430,.028,1.2]],
+ scoop:[[0,.11,2050,.10,1330,850,.075,3],[.05,.22,1120,.09,0,0,0,1],[.23,.07,1700,.057,0,0,0,1.4]],
+ dropSoft:[[0,.14,480,.11,210,111,.055,1],[.065,.11,860,.045,1500,1090,.063,4]],
+ dropCrisp:[[0,.06,3200,.14,1630,1200,.046,2],[.043,.083,2250,.10,1050,780,.053,3],[.122,.075,1870,.05,0,0,0,1]],
+ dropJuicy:[[0,.13,1550,.11,420,170,.054,2],[.065,.09,2390,.079,1530,990,.045,3]],
+ dropDrink:[[0,.11,1650,.07,1860,1510,.05,5],[.07,.18,1160,.11,620,395,.035,2],[.19,.09,760,.08,500,291,.031,2]],
+ soft:[[0,.19,660,.12,214,133,.035,1],[.38,.17,550,.10,0,0,0,1],[.79,.19,710,.10,235,155,.030,1],[1.18,.14,610,.10,0,0,0,1],[1.60,.15,660,.09,200,143,.028,1]],
+ fruit:[[0,.065,3650,.20,830,490,.04,2],[.075,.12,1680,.14,380,260,.033,1.4],[.43,.067,3430,.18,720,435,.038,2],[.50,.09,1520,.11,320,210,.037,1.3],[.90,.085,2850,.17,650,475,.032,2],[1.31,.05,3700,.15,530,330,.028,2],[1.38,.12,1250,.12,310,185,.032,1.2],[1.76,.10,1980,.10,318,220,.027,1.4]],
+ pop:[[0,.08,2880,.15,950,470,.056,2],[.11,.12,1360,.12,430,250,.039,2],[.49,.073,2830,.14,880,401,.046,2],[.90,.09,1995,.12,775,353,.040,2],[1.37,.065,2450,.15,780,370,.041,2],[1.49,.14,1100,.09,330,160,.035,1.6]],
+ crunch:[[0,.105,4620,.25,0,0,0,1.4],[.064,.07,2770,.17,0,0,0,1.2],[.39,.094,4300,.23,0,0,0,1.6],[.51,.072,2300,.16,0,0,0,1.1],[.85,.115,4000,.21,0,0,0,1.5],[1.22,.10,3180,.19,0,0,0,1.5],[1.61,.077,4220,.17,0,0,0,1.5],[1.74,.08,2120,.12,0,0,0,1.1]],
+ sip:[[0,.46,1530,.14,540,285,.06,5],[.31,.17,950,.11,459,328,.048,3],[.65,.49,1310,.15,511,250,.055,4],[.91,.11,780,.11,440,221,.054,5],[1.15,.51,1640,.14,490,275,.057,4],[1.55,.105,890,.12,510,260,.065,5]]
+};
+const TASTE_MS={soft:1840,fruit:2030,pop:1890,crunch:2050,sip:1770};
 function audio(type){
  if(!enabled)return;
- try {
+ try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  ctx ||= new AC(); if(ctx.state==='suspended')ctx.resume().catch(()=>{});
-  const p={
-   scoop:[.13,670,.10,1], drop:[.21,400,.14,1], pop:[.17,820,.15,2],
-   soft:[.23,510,.13,2],crunch:[.20,2050,.14,3],sip:[.36,940,.10,4],
-   tab:[.09,730,.085,1]
-  }[type]||[.1,600,.08,1];
-  const now=ctx.currentTime;
-  for(let j=0;j<p[3];j++){
-   const duration=p[0]/(p[3]>1?1.6:1), t=now+j*.065;
-   const noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*duration),ctx.sampleRate);
-   const data=noise.getChannelData(0);let smooth=0;
-   for(let i=0;i<data.length;i++){smooth=.58*smooth+.42*(2*Math.random()-1);data[i]=smooth*Math.exp(-4*i/data.length);}
+  if(!ctx){ctx=new AC();fxBus=ctx.createGain();fxBus.gain.value=.85;fxBus.connect(ctx.destination);}
+  if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+  const now=ctx.currentTime+.018;
+  for(const [offset,duration,centre,noiseGain,f0,f1,toneGain,q] of FX[type]||FX.tab){
+   const t=now+offset,r=ctx.sampleRate;
+   const noise=ctx.createBuffer(1,Math.ceil(r*duration),r), samples=noise.getChannelData(0);
+   for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1;
    const src=ctx.createBufferSource();src.buffer=noise;
-   const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=p[1]+j*120;filter.Q.value=type==='sip'?2.2:.8;
-   const gain=ctx.createGain();gain.gain.setValueAtTime(p[2],t);gain.gain.exponentialRampToValueAtTime(.001,t+duration);
-   src.connect(filter);filter.connect(gain);gain.connect(ctx.destination);src.start(t);src.stop(t+duration);
-   if(type==='drop'||type==='pop'||type==='tab'){
-    const o=ctx.createOscillator(), g=ctx.createGain();o.frequency.setValueAtTime(p[1],t);o.frequency.exponentialRampToValueAtTime(p[1]*.61,t+duration);
-    g.gain.setValueAtTime(.055,t);g.gain.exponentialRampToValueAtTime(.001,t+duration);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+duration);
+   const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=centre;filter.Q.value=q;
+   if(type==='sip')filter.frequency.exponentialRampToValueAtTime(centre*.67,t+duration);
+   const gain=ctx.createGain();gain.gain.setValueAtTime(.0001,t);
+   gain.gain.linearRampToValueAtTime(noiseGain,t+Math.min(.024,duration*.24));
+   gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+   src.connect(filter);filter.connect(gain);gain.connect(fxBus);src.start(t);src.stop(t+duration);
+   if(toneGain){
+    const o=ctx.createOscillator(),g=ctx.createGain();o.type=type==='sip'?'triangle':'sine';
+    o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+duration);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(toneGain,t+.008);
+    g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    o.connect(g);g.connect(fxBus);o.start(t);o.stop(t+duration);
    }
   }
  }catch(_){}
 }
+function animateOnce(node,cl){
+ node.classList.remove(cl);void node.offsetWidth;node.classList.add(cl);
+}
+function isCrisp(type){return type==='crunch'||type==='fruit'||type==='pop';}
 function updateHand(){
  document.querySelector('main').dataset.hand=hand;
  el('handed').textContent=hand==='left'?'Tay trái':'Tay phải';
@@ -146,7 +167,8 @@ function renderBowl(){
 }
 function setHint(s){el('hint').textContent=s;}
 function renderActions(){
- el('taste').disabled=!plate.length||!!activeVoice;
+ el('taste').disabled=!plate.length||!!activeVoice||!!tasting;
+ el('taste').textContent=tasting?(tasting.type==='sip'?'Mây đang uống…':'Mây đang nhai…'):(plate[0]?.[3]==='sip'?'Uống thử':'Nếm thử');
  const served=el('served');served.replaceChildren(...plate.map((f,i)=>{
   const s=food(f);s.dataset.index=String(i);return s;
  }));
@@ -156,16 +178,36 @@ function renderActions(){
 function catchFood(){const list=data[category].list;return list[picks[category]++%list.length];}
 function add(f){
  if(plate.length>=5){setHint('Đĩa đầy rồi, cho Mây nếm nhé!');return;}
- plate.push(f);audio('drop');renderActions();setHint('Kéo món về phía Mây hoặc bấm Nếm thử.');
+ plate.push(f);
+ audio(f[3]==='sip'?'dropDrink':f[3]==='fruit'||f[3]==='pop'?'dropJuicy':isCrisp(f[3])?'dropCrisp':'dropSoft');
+ renderActions();animateOnce(el('plate'),'landing');setHint(f[3]==='sip'?'Đã rót xong. Cho Mây uống thử nhé!':'Kéo món về phía Mây hoặc bấm Nếm thử.');
+}
+function stopTasting(q, speak){
+ if(tasting!==q)return;
+ tasting=null;clearTimeout(q.timer);
+ const cat=el('cat');
+ cat.classList.remove('chew','sip');
+ track.volume=.26;
+ if(!speak){renderActions();return;}
+ animateOnce(cat,'happy');
+ setHint('Mây vừa '+(q.type==='sip'?'uống ':'nếm ')+q.food[1].toLocaleLowerCase('vi')+'! '+(q.clip?q.clip[3]:'Múc thêm cho Mây nhé!'));
+ renderActions();speakFood(q.clip);
 }
 function taste(i){
- if(i<0||i>=plate.length||activeVoice)return;
- const [f]=plate.splice(i,1); const clip=pickVoice(f[0]); seen.add(f[0]); save(key,JSON.stringify([...seen]));
- audio(f[3]);renderActions();el('cat').classList.remove('chew');void el('cat').offsetWidth;
- el('cat').classList.add('chew');clearTimeout(timer);timer=setTimeout(()=>el('cat').classList.remove('chew'),650);
- setHint('Mây vừa nếm '+f[1].toLocaleLowerCase('vi')+'! '+(clip?clip[3]:(plate.length?'Nếm tiếp hoặc múc thêm.':'Chọn nhóm món hoặc múc thêm.')));
- speakFood(clip);
+ if(i<0||i>=plate.length||activeVoice||tasting)return;
+ const [f]=plate.splice(i,1), clip=pickVoice(f[0]), type=f[3], ms=TASTE_MS[type]||1900;
+ seen.add(f[0]);save(key,JSON.stringify([...seen]));
+ const cat=el('cat'), action=type==='sip'?'hút ':'nhai ';
+ tasting={type,food:f,clip,timer:0};
+ const q=tasting;cat.style.setProperty('--taste-time',ms+'ms');
+ caption.hidden=true;clearTimeout(capTimer);cat.classList.remove('happy','chew','sip');
+ animateOnce(cat,type==='sip'?'sip':'chew');
+ setHint('Mây đang '+action+f[1].toLocaleLowerCase('vi')+'…');
+ if(enabled)track.volume=.17;
+ audio(type);renderActions();
+ q.timer=setTimeout(()=>stopTasting(q,true),ms);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&tasting)stopTasting(tasting,false)});
 function inside(e,target){const b=target.getBoundingClientRect();return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;}
 function start(e,source,i=-1){
  if(drag || (e.pointerType==='mouse'&&e.button!==0))return;
@@ -189,7 +231,7 @@ function tipInside(target){
 function loadScoop(){
  if(!drag||drag.loaded||drag.source!=='bowl') return;
  drag.fromBowl=true;const list=data[category].list;drag.loaded=list[picks[category]%list.length];
- const s=el('spoon');s.classList.add('loaded'); s.append(food(drag.loaded));audio('scoop');
+ const s=el('spoon');s.classList.add('loaded');const m=food(drag.loaded);m.classList.add('scoop-pop');s.append(m);audio('scoop');
  el('plate').classList.add('ready');
 }
 function move(e){
@@ -221,13 +263,13 @@ function end(e,cancel=false){
 const grip=el('spoon-grip');
 grip.addEventListener('pointerdown',e=>start(e,'bowl'));
 grip.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(plate.length<5){audio('scoop');add(catchFood());renderBowl()}}});
-el('plate').addEventListener('pointerdown',e=>{if(!plate.length||activeVoice)return; const i=Number(e.target.closest('[data-index]')?.dataset.index??0);start(e,'plate',i);});
+el('plate').addEventListener('pointerdown',e=>{if(!plate.length||activeVoice||tasting)return; const i=Number(e.target.closest('[data-index]')?.dataset.index??0);start(e,'plate',i);});
 for(const id of ['spoon-grip','plate']){
  el(id).addEventListener('pointermove',move);el(id).addEventListener('pointerup',e=>end(e));
  el(id).addEventListener('pointercancel',e=>end(e,true));el(id).addEventListener('lostpointercapture',e=>end(e,true));
 }
 el('taste').onclick=()=>taste(0);
-el('audio').onclick=()=>{enabled=!enabled;save(volKey,enabled?'on':'off');renderActions();audio('tab');};
+el('audio').onclick=()=>{enabled=!enabled;save(volKey,enabled?'on':'off');if(fxBus)fxBus.gain.value=enabled?.85:0;renderActions();audio('tab');};
 data.forEach((g,i)=>{
  const b=document.createElement('button');b.style.setProperty('--tint',g.tint);
  const icon=document.createElement('span');icon.className='ico';icon.setAttribute('aria-hidden','true');icon.textContent=g.icon;

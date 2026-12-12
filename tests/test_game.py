@@ -16,6 +16,10 @@ with sync_playwright() as w:
     p.set_default_timeout(4500)
     p.on('pageerror',lambda err: errors.append(str(err)))
     p.goto(url)
+    p.evaluate('''() => {
+      const raw=audio; window.fxEvents=[];
+      audio=(key)=>{ window.fxEvents.push(key); raw(key); };
+    }''')
     assert p.locator('#taste').is_disabled()
     assert p.locator('#music').get_attribute('aria-pressed')=='true'
     p.locator('#openbook').click()
@@ -44,10 +48,16 @@ with sync_playwright() as w:
     assert p.locator('#count').inner_text()=='0/20 món đã nếm'
     p.locator('#closebook').click()
     gesture(center(p,'#served .food'),center(p,'#cat'))
+    assert p.locator('#cat').evaluate("c=>c.classList.contains('chew')")
+    assert p.locator('#taste').inner_text()=='Mây đang nhai…'
+    assert p.locator('#mayvoice').evaluate('a=>a.paused')
     assert p.locator('#served .food').count()==0
+    assert p.evaluate("['scoop','dropSoft','soft'].every(k=>window.fxEvents.includes(k))")
+    started=p.evaluate('performance.now()')
     clip_count=p.evaluate('Object.values(window.BEP_VOICE).reduce((a,b)=>a+b.length,0)')
     assert clip_count==160
     p.wait_for_function('!document.querySelector("#mayvoice").paused')
+    assert p.evaluate('performance.now()')-started>=1500
     assert p.locator('#voice-caption').inner_text() in p.evaluate('BEP_VOICE.flan.map(c=>c[3])')
     cursor=p.locator('#mayvoice').evaluate('a=>a.currentTime')
     p.wait_for_function('t=>document.querySelector("#mayvoice").currentTime>t+.12',arg=cursor)
@@ -84,7 +94,13 @@ with sync_playwright() as w:
         assert p.get_by_role('button',name=g).get_attribute('aria-pressed')=='true'
         scoop_to_plate()
         assert p.locator('#served .food').count()==1
+        if g=='Đồ uống':assert p.locator('#taste').inner_text()=='Uống thử'
         p.locator('#taste').click()
+        if g=='Đồ uống':
+            assert p.locator('#cat').evaluate("c=>c.classList.contains('sip') && !c.classList.contains('chew')")
+            assert p.locator('#taste').inner_text()=='Mây đang uống…'
+            assert p.locator('#cat .sip-straw').evaluate("s=>getComputedStyle(s).opacity")=='1'
+        p.wait_for_function("!document.querySelector('#cat').classList.contains('chew') && !document.querySelector('#cat').classList.contains('sip')")
     assert p.locator('#served .food').count()==0
     p.get_by_role('button',name='Trái cây').click()
     for i in range(6):scoop_to_plate()
@@ -99,6 +115,6 @@ with sync_playwright() as w:
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
     assert not errors, errors
-    print('PASS: 160 voice lines, real audio playback, caption, voice mute persistence, no repeated lines within each round, grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
+    print('PASS: scoop/drop cues, separate chewing and sipping animations, voice waits for chew, 160 voice lines, real audio playback, caption, voice mute persistence, no repeated lines within each round, grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
     b.close()
 server.shutdown()
