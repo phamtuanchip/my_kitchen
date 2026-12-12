@@ -1,6 +1,6 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bếp Mây ASMR</title><link rel="stylesheet" href="game.css">
 <main>
-<header><div class="brand">☁ <span>Bếp Mây</span> <small>ASMR</small></div><div class="actions"><button id="handed" aria-label="Đổi tay cầm thìa" title="Đổi tay cầm thìa">Tay phải</button><button id="music" aria-label="Nhạc nền" aria-pressed="true">♫</button><button id="audio" aria-label="Âm thanh ASMR" aria-pressed="true">🔊</button><button id="openbook" aria-label="Sổ món đã nếm">📖 <b>Sổ món</b></button></div></header>
+<header><div class="brand">☁ <span>Bếp Mây</span> <small>ASMR</small></div><div class="actions"><button id="handed" aria-label="Đổi tay cầm thìa" title="Đổi tay cầm thìa">Tay phải</button><button id="music" aria-label="Nhạc nền" aria-pressed="true">♫</button><button id="voice" aria-label="Giọng Mây" aria-pressed="true">🗨</button><button id="audio" aria-label="Âm thanh ASMR" aria-pressed="true">🔊</button><button id="openbook" aria-label="Sổ món đã nếm">📖 <b>Sổ món</b></button></div></header>
 <section class="play" aria-label="Gian bếp">
 <div class="left"><div class="zone" id="zone"><div class="scoop" id="spoon"><span class="spoon-tip" id="spoon-tip" aria-hidden="true"></span><button class="spoon-grip" id="spoon-grip" aria-label="Cán thìa: giữ để nhấc và kéo" title="Cầm vào cán thìa"></button></div><div id="bowl" class="bowl"><div class="bowl-back"></div><div class="foods" id="foods"></div><div class="bowl-front"><span>✿</span></div></div></div></div>
 <div class="right"><div id="cat" role="img" aria-label="Mèo đầu bếp đang đợi nếm">
@@ -19,11 +19,11 @@
 <ellipse class="bite" cx="164" cy="163" rx="17" ry="11" fill="#94476a"/>
 <path d="M137 203q11 6 24 3q13 3 28-3l6 20q-21 3-31-9q-11 12-33 9Z" fill="#85ba9b" stroke="#54896c" stroke-width="4"/>
 <ellipse cx="104" cy="206" rx="22" ry="14" fill="#fff5db" stroke="#a46764" stroke-width="4"/><ellipse cx="224" cy="206" rx="22" ry="14" fill="#fff5db" stroke="#a46764" stroke-width="4"/>
-</svg><div id="hearts" aria-hidden="true">♥</div>
+</svg><div id="hearts" aria-hidden="true">♥</div><div id="voice-caption" aria-hidden="true" hidden></div>
 </div><div id="plate" class="plate" aria-label="Đĩa đã múc"><div id="served"></div></div><button id="taste" class="taste" disabled>Nếm thử</button></div>
 </section>
 <div id="hint" aria-live="polite">Giữ cán thìa, đưa đầu thìa vào tô rồi thả món lên đĩa.</div>
 <footer id="categories" aria-label="Nhóm món"></footer>
 </main>
 <dialog id="book"><div class="bookhead"><div><h1>Sổ món của Mây</h1><div id="count"></div></div><button id="closebook" aria-label="Đóng sổ">✕</button></div><div id="entries"></div></dialog>
-<audio id="musictrack" src="bep-may-loop.ogg" preload="none" loop playsinline></audio><script src="game.js"></script></html>
+<audio id="musictrack" src="bep-may-loop.ogg" preload="none" loop playsinline></audio><audio id="mayvoice" preload="none" playsinline></audio><script src="voice/clips.js"></script><script src="game.js"></script></html>

@@ -45,6 +45,15 @@ with sync_playwright() as w:
     p.locator('#closebook').click()
     gesture(center(p,'#served .food'),center(p,'#cat'))
     assert p.locator('#served .food').count()==0
+    clip_count=p.evaluate('Object.values(window.BEP_VOICE).reduce((a,b)=>a+b.length,0)')
+    assert clip_count==160
+    p.wait_for_function('!document.querySelector("#mayvoice").paused')
+    assert p.locator('#voice-caption').inner_text() in p.evaluate('BEP_VOICE.flan.map(c=>c[3])')
+    cursor=p.locator('#mayvoice').evaluate('a=>a.currentTime')
+    p.wait_for_function('t=>document.querySelector("#mayvoice").currentTime>t+.12',arg=cursor)
+    p.locator('#voice').click()
+    assert p.locator('#mayvoice').evaluate('a=>a.paused')
+    assert p.locator('#voice').get_attribute('aria-pressed')=='false'
     p.locator('#openbook').click()
     print(p.locator('#count').inner_text(),p.locator('.card:not(.locked)').all_inner_texts())
     assert p.locator('#count').inner_text()=='1/20 món đã nếm' and 'Bánh flan' in p.locator('.card:not(.locked)').inner_text()
@@ -58,6 +67,7 @@ with sync_playwright() as w:
     p.reload()
     assert p.locator('#music').get_attribute('aria-pressed')=='false'
     assert p.locator('#audio').get_attribute('aria-pressed')=='false'
+    assert p.locator('#voice').get_attribute('aria-pressed')=='false'
     p.locator('#openbook').click()
     assert p.locator('#count').inner_text()=='1/20 món đã nếm'
     p.locator('#closebook').click()
@@ -80,9 +90,15 @@ with sync_playwright() as w:
     for i in range(6):scoop_to_plate()
     assert p.locator('#served .food').count()==5
     p.screenshot(path=str(root/'dist'/'Bep-May-Demo-Touch.png'))
+    changes=p.evaluate('''() => {
+      let clips=Array.from({length:17},()=>pickVoice("nho")[3]);
+      return new Set(clips.slice(0,8)).size===8 && new Set(clips.slice(8,16)).size===8
+          && clips[7]!==clips[8] && clips[15]!==clips[16];
+    }''')
+    assert changes
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
     assert not errors, errors
-    print('PASS: grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
+    print('PASS: 160 voice lines, real audio playback, caption, voice mute persistence, no repeated lines within each round, grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
     b.close()
 server.shutdown()

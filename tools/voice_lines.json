@@ -1,0 +1,22 @@
+{
+  "xoai": ["Ôi, xoài chín ngọt lịm!", "Chà, miếng xoài thơm quá!", "Ồ, xoài vàng mềm thật!", "Ui, xoài ngọt mà hơi chua!", "Á, nước xoài đầy cả miệng!", "Hừm, xoài này chín vừa!", "Ô, mùi xoài thơm ghê!", "A, xoài mát cả lưỡi!"],
+  "dau": ["Ui, dâu chua nhẹ thích quá!", "Ô, dâu đỏ thơm ghê!", "Chà, cắn dâu mọng nước!", "A, dâu ngọt ở cuối!", "Ồ, quả dâu mát rượi!", "Ui, dâu này chua ngọt vừa!", "Ôi, thơm như mới hái!", "Chậc, miếng dâu giòn nhẹ!"],
+  "vietquat": ["Tách! Việt quất vỡ nhẹ!", "Ui, quả nhỏ mà ngọt!", "Ô, việt quất chua dịu!", "Á, viên tím mọng nước!", "Chà, việt quất thơm nhẹ!", "Ồ, vỏ mỏng ghê!", "Ui, việt quất mát quá!", "Hừm, vị tím này vui ghê!"],
+  "dua": ["Ôi, dưa hấu mát quá!", "Rộp! Miếng dưa giòn ghê!", "Ui, dưa ngọt nhiều nước!", "Chà, dưa hấu đỏ mọng!", "A, mát rượi cả miệng!", "Ồ, miếng dưa ngọt thanh!", "Ui, dưa này giòn thật!", "Chậc, cắn dưa thích ghê!"],
+  "nho": ["Tách! Quả nho vừa vỡ!", "Ôi, nho tím ngọt ghê!", "Ui, vỏ nho giòn nhẹ!", "Chà, nho thơm dịu quá!", "Ồ, miếng nho mọng nước!", "A, nho lạnh mát rượi!", "Hừm, nho vừa chua vừa ngọt!", "Ô, quả nho bé xíu!"],
+  "flan": ["Ôi, flan mềm tan luôn!", "Ui, thơm mùi ca ra men!", "Chà, bánh flan núng nính!", "A, lớp sốt ngọt dịu!", "Ồ, bánh mềm như mây!", "Hừm, flan này béo nhẹ!", "Ui, flan mát quá!", "Ô, hậu vị ca ra men!"],
+  "mochi": ["Ôi, mô chi dẻo ghê!", "Ui, lớp vỏ mềm quá!", "Chà, nhân mô chi thơm!", "A, kéo nhẹ mà dẻo thật!", "Ồ, viên bánh tròn mềm!", "Hừm, nhân ngọt vừa miệng!", "Ui, mô chi mềm như gối!", "Ô, cắn qua lớp bột rồi!"],
+  "kem": ["Ui, kem lạnh quá!", "Ôi, va ni thơm ghê!", "Chà, kem tan nhanh thật!", "A, mềm mịn mát rượi!", "Ồ, kem béo nhẹ thôi!", "Hừm, vị va ni dịu ghê!", "Ui, lạnh chạm cả đầu lưỡi!", "Ô, một thìa kem mát!"],
+  "banh": ["Ôi, bánh kem mềm xốp!", "Ui, lớp kem mịn ghê!", "Chà, bánh ngọt dịu thôi!", "A, cốt bánh nhẹ như mây!", "Ồ, kem và bánh hợp ghê!", "Hừm, mùi bánh thơm quá!", "Ui, miếng bánh mềm tan!", "Ô, kem dính ria Mây rồi!"],
+  "biscuit": ["Rắc! Bánh quy giòn ghê!", "Ôi, bánh thơm mùi bơ!", "Ui, vụn bánh lạo xạo!", "Chà, bánh quy vừa giòn!", "A, lớp ngoài vàng giòn!", "Ồ, cắn một tiếng rộp!", "Hừm, vị bơ thơm dịu!", "Ui, vụn bánh dính ria!"],
+  "sushi": ["Ôi, su si cuộn vừa miệng!", "Ui, rong biển thơm ghê!", "Chà, cơm su si mềm!", "A, cá hồi béo nhẹ!", "Ồ, cuộn su si bé xinh!", "Hừm, cơm và rong biển hợp!", "Ui, miếng su si mát nhẹ!", "Ô, cắn qua lớp rong biển!"],
+  "hacao": ["Ôi, há cảo mềm ghê!", "Ui, nhân tôm thơm quá!", "Chà, vỏ há cảo dai nhẹ!", "A, bên trong mọng nước!", "Ồ, miếng há cảo núng nính!", "Hừm, lớp vỏ mỏng thật!", "Ui, há cảo vừa miệng!", "Ô, nhân nóng thơm ghê!"],
+  "com": ["Ôi, cơm nắm mềm dẻo!", "Ui, hạt cơm thơm quá!", "Chà, rong biển ôm cơm!", "A, miếng cơm nắm vừa miệng!", "Ồ, lớp rong biển giòn nhẹ!", "Hừm, cơm này dẻo ghê!", "Ui, nhân cơm mằn mặn!", "Ô, cơm nắm tròn xinh!"],
+  "tempura": ["Rộp! Tôm tẩm bột giòn!", "Ôi, lớp bột giòn tan!", "Ui, tôm ngọt bên trong!", "Chà, miếng tôm thơm ghê!", "A, cắn nghe rôm rốp!", "Ồ, vỏ bột mỏng nhẹ!", "Hừm, tôm vẫn mềm thật!", "Ui, lớp bột vàng ươm!"],
+  "khoai": ["Rắc! Khoai chiên giòn ghê!", "Ôi, khoai mềm bên trong!", "Ui, khoai thơm quá!", "Chà, que khoai vàng ươm!", "A, vỏ giòn ruột mềm!", "Ồ, vị mặn vừa thôi!", "Hừm, cắn nghe rộp nhẹ!", "Ui, que khoai xinh ghê!"],
+  "taro": ["Ồ, trà sữa thơm khoai môn!", "Ui, trân châu dai vui ghê!", "Chà, ngụm trà mát quá!", "A, vừa béo vừa thơm!", "Ôi, sữa ngọt vừa thôi!", "Hừm, vị khoai môn rõ ghê!", "Ui, hút được trân châu rồi!", "Ô, tím mà thơm ghê!"],
+  "sinh": ["Ui, sinh tố dâu mát quá!", "Ôi, dâu xay thơm ghê!", "Chà, ngụm dâu sánh mịn!", "A, dâu ngọt chua vừa!", "Ồ, vị dâu rõ thật!", "Hừm, mùi dâu tươi ghê!", "Ui, uống một ngụm mát!", "Ô, cốc dâu màu hồng!"],
+  "mat": ["Ôi, trà xanh thơm dịu!", "Ui, đầu lưỡi hơi chát!", "Chà, hậu vị ngọt nhẹ!", "A, ngụm trà xanh thanh!", "Ồ, mùi lá trà rõ ghê!", "Hừm, trà này dịu thật!", "Ui, trà xanh mát miệng!", "Ô, không ngọt gắt chút nào!"],
+  "sua": ["Ôi, sữa tươi mát ghê!", "Ui, sữa béo nhẹ thôi!", "Chà, sữa thơm dịu!", "A, ngụm sữa mịn quá!", "Ồ, sữa ngọt tự nhiên!", "Hừm, uống sữa mát cả miệng!", "Ui, sữa trắng như mây!", "Ô, mùi sữa dễ chịu ghê!"],
+  "dua2": ["Ôi, nước dừa ngọt thanh!", "Ui, nước dừa mát ghê!", "Chà, thơm mùi dừa tươi!", "A, ngụm dừa dịu quá!", "Ồ, nước dừa không ngọt gắt!", "Hừm, uống xong vẫn thơm!", "Ui, mát như gió ngoài biển!", "Ô, nước dừa thanh nhẹ!"]
+}

@@ -6,10 +6,10 @@ const data=[
  {name:'Món mặn',icon:'🥟',tint:'#d9efd4',list:[['sushi','Sushi','🍣','soft'],['hacao','Há cảo','🥟','soft'],['com','Cơm nắm','🍙','soft'],['tempura','Tôm tempura','🍤','crunch'],['khoai','Khoai tây chiên','🍟','crunch']]},
  {name:'Đồ uống',icon:'🧋',tint:'#e8d9fa',list:[['taro','Trà sữa','🧋','sip'],['sinh','Sinh tố dâu','🥤','sip'],['mat','Trà xanh','🍵','sip'],['sua','Sữa tươi','🥛','sip'],['dua2','Nước dừa','🥥','sip']]}
 ];
-const key='bepmay.book.v1'; const volKey='bepmay.audio.v1'; const musicKey='bepmay.music.v1'; const handKey='bepmay.hand.v1';
+const key='bepmay.book.v1'; const volKey='bepmay.audio.v1'; const musicKey='bepmay.music.v1'; const handKey='bepmay.hand.v1'; const voiceKey='bepmay.voice.v1';
 const all=data.flatMap(g=>g.list.map(f=>({f,tint:g.tint})));
-let seen=new Set(), enabled=true, musicOn=true, hand='right';
-try{const raw=JSON.parse(localStorage.getItem(key)||'[]'); if(Array.isArray(raw))seen=new Set(raw.filter(k=>all.some(a=>a.f[0]===k))); enabled=localStorage.getItem(volKey)!=='off'; musicOn=localStorage.getItem(musicKey)!=='off'; hand=localStorage.getItem(handKey)==='left'?'left':'right'}catch(_){}
+let seen=new Set(), enabled=true, musicOn=true, hand='right', voiceOn=true;
+try{const raw=JSON.parse(localStorage.getItem(key)||'[]'); if(Array.isArray(raw))seen=new Set(raw.filter(k=>all.some(a=>a.f[0]===k))); enabled=localStorage.getItem(volKey)!=='off'; musicOn=localStorage.getItem(musicKey)!=='off'; hand=localStorage.getItem(handKey)==='left'?'left':'right'; voiceOn=localStorage.getItem(voiceKey)!=='off'}catch(_){}
 function save(k,v){try{localStorage.setItem(k,v)}catch(_){}}
 const track=el('musictrack');
 track.volume=.26;
@@ -71,6 +71,73 @@ el('handed').onclick=()=>{
  setHint('Giữ cán thìa, đưa đầu thìa vào tô rồi thả món lên đĩa.');
 };
 updateHand();
+const voicePlayer=el('mayvoice'), caption=el('voice-caption');
+const voiceBank=window.BEP_VOICE||{};
+const bags=new Map(), lastClips=new Map();
+let activeVoice=null, capTimer;
+function pickVoice(key){
+ const clips=voiceBank[key]; if(!clips||clips.length===0)return null;
+ let bag=bags.get(key);
+ if(!bag||bag.length===0){
+  bag=[...clips];for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
+  if(bag.length>1&&bag[bag.length-1]===lastClips.get(key)) [bag[0],bag[bag.length-1]]=[bag[bag.length-1],bag[0]];
+  bags.set(key,bag);
+ }
+ const clip=bag.pop();lastClips.set(key,clip);return clip;
+}
+function updateVoice(){
+ el('voice').setAttribute('aria-pressed',String(voiceOn));
+ el('voice').textContent=voiceOn?'🗨':'🗨̸';
+ el('voice').title=voiceOn?'Tắt giọng Mây':'Bật giọng Mây';
+}
+function endVoice(q){
+ if(activeVoice!==q)return;
+ activeVoice=null;clearTimeout(q.timer);cancelAnimationFrame(q.frame);
+ voicePlayer.onloadedmetadata=null;voicePlayer.onseeked=null;voicePlayer.onerror=null;
+ voicePlayer.pause();track.volume=.26;renderActions();
+}
+function speakFood(clip){
+ if(!clip)return;
+ const [bank,start,duration,text]=clip;
+ clearTimeout(capTimer);caption.textContent=text;caption.hidden=false;
+ capTimer=setTimeout(()=>caption.hidden=true,Math.max(2000,1000*duration+610));
+ if(!voiceOn)return;
+ const q={frame:0,timer:0};activeVoice=q;renderActions();
+ q.timer=setTimeout(()=>endVoice(q),Math.max(5500,1000*duration+2400));
+ voicePlayer.onerror=()=>endVoice(q);
+ const stopAt=start+duration;
+ const playing=()=>{
+  if(activeVoice!==q)return;
+  track.volume=.12;
+  voicePlayer.play().then(()=>{
+   if(activeVoice!==q)return;
+   const tick=()=>{
+    if(activeVoice!==q)return;
+    if(voicePlayer.currentTime>=stopAt||voicePlayer.ended){endVoice(q);return;}
+    q.frame=requestAnimationFrame(tick);
+   };q.frame=requestAnimationFrame(tick);
+  }).catch(()=>endVoice(q));
+ };
+ const seek=()=>{
+  if(activeVoice!==q)return;
+  if(Math.abs(voicePlayer.currentTime-start)<.015){playing();return;}
+  voicePlayer.onseeked=()=>{voicePlayer.onseeked=null;playing()};
+  try{voicePlayer.currentTime=start}catch(_){endVoice(q)}
+ };
+ if(voicePlayer.dataset.bank!==String(bank)){
+  voicePlayer.dataset.bank=String(bank);
+  voicePlayer.onloadedmetadata=()=>{voicePlayer.onloadedmetadata=null;seek()};
+  voicePlayer.src='voice/may-'+bank+'.ogg';
+  voicePlayer.load();
+ }else if(voicePlayer.readyState>=1){seek();}
+ else{voicePlayer.onloadedmetadata=()=>{voicePlayer.onloadedmetadata=null;seek()};voicePlayer.load();}
+}
+el('voice').onclick=()=>{
+ voiceOn=!voiceOn;save(voiceKey,voiceOn?'on':'off');updateVoice();
+ if(!voiceOn&&activeVoice)endVoice(activeVoice);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeVoice)endVoice(activeVoice)});
+updateVoice();
 function food(f){const s=document.createElement('span');s.className='food';s.textContent=f[2];s.title=f[1];return s;}
 function renderBowl(){
  const list=data[category].list;el('foods').replaceChildren(...Array.from({length:8},(_,i)=>{
@@ -79,7 +146,7 @@ function renderBowl(){
 }
 function setHint(s){el('hint').textContent=s;}
 function renderActions(){
- el('taste').disabled=!plate.length;
+ el('taste').disabled=!plate.length||!!activeVoice;
  const served=el('served');served.replaceChildren(...plate.map((f,i)=>{
   const s=food(f);s.dataset.index=String(i);return s;
  }));
@@ -92,11 +159,12 @@ function add(f){
  plate.push(f);audio('drop');renderActions();setHint('Kéo món về phía Mây hoặc bấm Nếm thử.');
 }
 function taste(i){
- if(i<0||i>=plate.length)return;
- const [f]=plate.splice(i,1); seen.add(f[0]); save(key,JSON.stringify([...seen]));
+ if(i<0||i>=plate.length||activeVoice)return;
+ const [f]=plate.splice(i,1); const clip=pickVoice(f[0]); seen.add(f[0]); save(key,JSON.stringify([...seen]));
  audio(f[3]);renderActions();el('cat').classList.remove('chew');void el('cat').offsetWidth;
  el('cat').classList.add('chew');clearTimeout(timer);timer=setTimeout(()=>el('cat').classList.remove('chew'),650);
- setHint('Mây vừa nếm '+f[1].toLocaleLowerCase('vi')+'! '+(plate.length?'Nếm tiếp hoặc múc thêm.':'Chọn nhóm món hoặc múc thêm.'));
+ setHint('Mây vừa nếm '+f[1].toLocaleLowerCase('vi')+'! '+(clip?clip[3]:(plate.length?'Nếm tiếp hoặc múc thêm.':'Chọn nhóm món hoặc múc thêm.')));
+ speakFood(clip);
 }
 function inside(e,target){const b=target.getBoundingClientRect();return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;}
 function start(e,source,i=-1){
@@ -153,7 +221,7 @@ function end(e,cancel=false){
 const grip=el('spoon-grip');
 grip.addEventListener('pointerdown',e=>start(e,'bowl'));
 grip.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(plate.length<5){audio('scoop');add(catchFood());renderBowl()}}});
-el('plate').addEventListener('pointerdown',e=>{if(!plate.length)return; const i=Number(e.target.closest('[data-index]')?.dataset.index??0);start(e,'plate',i);});
+el('plate').addEventListener('pointerdown',e=>{if(!plate.length||activeVoice)return; const i=Number(e.target.closest('[data-index]')?.dataset.index??0);start(e,'plate',i);});
 for(const id of ['spoon-grip','plate']){
  el(id).addEventListener('pointermove',move);el(id).addEventListener('pointerup',e=>end(e));
  el(id).addEventListener('pointercancel',e=>end(e,true));el(id).addEventListener('lostpointercapture',e=>end(e,true));

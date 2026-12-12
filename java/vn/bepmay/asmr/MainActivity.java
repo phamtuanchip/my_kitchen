@@ -47,6 +47,8 @@ public final class MainActivity extends Activity {
             game.setOverScrollMode(View.OVER_SCROLL_NEVER);
             game.getSettings().setJavaScriptEnabled(true);
             game.getSettings().setDomStorageEnabled(true);
+            // Only bundled media, after an in-game action. No remote navigation or media.
+            game.getSettings().setMediaPlaybackRequiresUserGesture(false);
             // Bundled android_asset URLs still work; external file/content access does not.
             game.getSettings().setAllowFileAccess(false);
             game.getSettings().setAllowContentAccess(false);

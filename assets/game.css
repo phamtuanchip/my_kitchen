@@ -9,3 +9,6 @@ main[data-hand="left"]{--scoop-flip:-1;--scoop-angle:24deg}
 .spoon-grip:focus-visible{outline:3px dashed #613b76;outline-offset:0}
 #handed{font-size:clamp(11px,1.8vw,18px);white-space:nowrap}
 @media(max-width:650px){.brand{font-size:clamp(18px,4.2vw,24px)}.actions{gap:4px}.actions button{min-width:34px;padding:0 6px}.actions b{display:none}}
+
+#voice-caption{position:absolute;top:1%;right:0;z-index:4;max-width:min(100%,33ch);padding:.5em .8em;background:#fff8e9f2;border:2px solid #a2679570;border-radius:1em;color:var(--ink);font-weight:800;font-size:clamp(12px,min(2.2vw,4vh),23px);box-shadow:0 4px 0 #9f6c8033;text-align:center;pointer-events:none}
+#voice-caption[hidden]{display:none}
