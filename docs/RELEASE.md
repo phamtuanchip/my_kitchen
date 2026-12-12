@@ -4,3 +4,6 @@
 3. Chạy `./release.sh prepare` để build, kiểm tra fingerprint và tạo APK + tệp SHA-256 trong `dist/`. So sánh checksum sau khi tải từ GitHub.
 4. Đẩy mã lên `main`, rồi chạy `./release.sh publish` từ checkout sạch trùng HEAD trên GitHub để tạo tag và release có APK. Cũng có thể dùng **Draft a new release** trên GitHub: chọn tag và commit đúng, đính cả hai tệp, rồi publish. Không phát hành tệp ZIP mã nguồn làm bản cài.
 5. Link cố định cho người chơi: [Tải APK mới nhất](https://github.com/phamtuanchip/my_kitchen/releases/latest/download/Bep-May-ASMR.apk).
+
+## Khi app tự thoát
+Nếu app đã khởi tạo và lưu được lỗi, mở lại sẽ thấy **Báo cáo lỗi trên máy** để đọc, xóa hoặc chia sẻ. Game không gửi log nền. Nếu app thoát trước khi thấy báo cáo, dùng Android Platform Tools từ máy tính được chủ thiết bị cho phép: kết nối ADB, mở app trên điện thoại, chạy `adb logcat -d -b crash`, rồi chỉ gửi khối có `vn.bepmay.asmr`. Kiểm tra và xóa thông tin nhạy cảm trước khi chia sẻ.

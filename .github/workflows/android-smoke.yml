@@ -11,6 +11,21 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Android SDK command-line tools
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/kitchen-sdk"
+          mkdir -p "$sdk/cmdline-tools"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/cmdline.zip"
+          unzip -q "$RUNNER_TEMP/cmdline.zip" -d "$sdk/cmdline-tools"
+          mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+          export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          (set +o pipefail; yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --licenses) >/dev/null
       - name: Build a smoke-test APK with a throwaway key
         run: |
           set -euo pipefail
@@ -24,7 +39,7 @@ jobs:
           set -euo pipefail
           sudo chmod a+rw /dev/kvm
           image='system-images;android-35;google_apis;x86_64'
-          sdkmanager "emulator" "$image"
+          sdkmanager "emulator" "platform-tools" "$image"
           echo no | avdmanager create avd --name kitchen_ci --package "$image" --device pixel_6
           "$ANDROID_HOME/emulator/emulator" -avd kitchen_ci -no-snapshot -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           trap 'tail -35 "$RUNNER_TEMP/emulator.log" || true; adb logcat -d -b crash || true' EXIT

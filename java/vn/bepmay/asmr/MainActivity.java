@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
         setContentView(root);
         showGame();
         root.post(this::immerse);
+        if (state == null) root.post(() -> KitchenApp.offerPreviousReport(this));
     }
 
     private void showGame() {
@@ -55,6 +56,7 @@ public final class MainActivity extends Activity {
             game.loadUrl(GAME_URL);
         } catch (RuntimeException | LinkageError error) {
             Log.e(TAG, "Could not start Android WebView", error);
+            KitchenApp.record(this, "webview_start", error);
             showUnavailable("Không mở được bộ hiển thị của game. Anh cập nhật hoặc bật lại Android System WebView rồi thử lại nhé.");
         }
     }
@@ -72,6 +74,7 @@ public final class MainActivity extends Activity {
 
         @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             Log.w(TAG, "WebView renderer stopped");
+            KitchenApp.record(MainActivity.this, detail.didCrash() ? "renderer_crashed" : "renderer_stopped", null);
             if (game == view) {
                 stopGame();
                 if (!restarted) {
@@ -104,6 +107,12 @@ public final class MainActivity extends Activity {
         retry.setOnClickListener(v -> { restarted = false; showGame(); immerse(); });
         panel.addView(text);
         panel.addView(retry);
+        if (KitchenApp.hasReport(this)) {
+            Button report = new Button(this);
+            report.setText("Xem báo cáo lỗi");
+            report.setOnClickListener(v -> KitchenApp.showReport(this));
+            panel.addView(report);
+        }
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
     }
 
