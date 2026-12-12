@@ -34,10 +34,13 @@ with sync_playwright() as w:
             touch.send('Input.dispatchTouchEvent',{'type':event,'touchPoints':[] if point is None else [{'x':point[0],'y':point[1]}]})
     def gesture(a,b):
         route(a,((3*a[0]+b[0])/4,(3*a[1]+b[1])/4),b)
-    def scoop_to_plate():
+    def scoop_path(slot):
         grip,tip=center(p,'#spoon-grip'),center(p,'#spoon-tip')
         d=(grip[0]-tip[0],grip[1]-tip[1])
-        route(grip,(bowl[0]+d[0],bowl[1]+d[1]),(plate[0]+d[0],plate[1]+d[1]))
+        item=center(p,'#foods [data-slot="'+str(slot)+'"]')
+        return grip,(item[0]+d[0],max(40,item[1]+d[1]-90)),(item[0]+d[0],item[1]+d[1]),(plate[0]+d[0],plate[1]+d[1])
+    def scoop_to_plate(slot=0):
+        route(*scoop_path(slot))
     assert center(p,'#spoon-grip')[0]>center(p,'#spoon-tip')[0]
     p.locator('#bowl').tap()
     gesture(center(p,'#spoon-tip'),plate)
@@ -58,9 +61,10 @@ with sync_playwright() as w:
     assert clip_count==160
     profiles=p.evaluate('''() => {
       const fruit=Object.fromEntries(data[0].list.map(x=>[x[0],x[3]]));
-      return [fruit.xoai,fruit.nho,fruit.dua,FX.mango[0][2],FX.grape[0][2],FX.melon[0][2]];
+      return [fruit.xoai,fruit.nho,fruit.dua,...["mango","grape","melon"].map(k=>BEP_FX.clips[k][0])];
     }''')
-    assert profiles==['mango','grape','melon',670,3170,3940]
+    assert profiles[:3]==['mango','grape','melon'] and len(set(profiles[3:]))==3
+    p.wait_for_function('!!fxBuffer && fxBuffer.duration>10')
     assert p.locator('#taste-food').inner_text()=='🍮'
     p.wait_for_function('!document.querySelector("#mayvoice").paused')
     assert p.evaluate('performance.now()')-started>=1500
@@ -118,9 +122,32 @@ with sync_playwright() as w:
           && clips[7]!==clips[8] && clips[15]!==clips[16];
     }''')
     assert changes
+    p.reload()
+    p.get_by_role('button',name='Trái cây').click()
+    for slot,name in [(1,'dau'),(3,'dua')]:
+        points=scoop_path(slot)
+        assert p.locator('#foods [data-slot="'+str(slot)+'"]').get_attribute('data-food-id')==name
+        touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':points[0][0],'y':points[0][1]}]})
+        p.evaluate('''() => {
+          window.rectReads=0;
+          const original=Element.prototype.getBoundingClientRect;
+          Element.prototype.getBoundingClientRect=function(){window.rectReads++;return original.call(this)};
+          window.restoreRects=()=>{Element.prototype.getBoundingClientRect=original};
+        }''')
+        for x,y in points[1:3]:
+            touch.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y}]})
+        p.wait_for_function('document.querySelector("#spoon .food")!=null')
+        assert p.locator('#spoon .food').get_attribute('data-food-id')==name
+        assert p.evaluate('window.rectReads')==0
+        p.evaluate('window.restoreRects()')
+        x,y=points[-1]
+        touch.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y}]})
+        touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    assert p.locator('#served [data-food-id]').evaluate_all('items=>items.map(x=>x.dataset.foodId)')==['dau','dua']
+    assert p.locator('#foods .picked').count()==0
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
     assert not errors, errors
-    print('PASS: mango/grape/watermelon have separate impact textures, animated bite, scoop/drop cues, separate chewing and sipping animations, voice waits for chew, 160 voice lines, real audio playback, caption, voice mute persistence, no repeated lines within each round, grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
+    print('PASS: precise touch selects two different fruits, zero layout reads during drag, offline ASMR bank decoded; mango/grape/watermelon have separate impact textures, animated bite, scoop/drop cues, separate chewing and sipping animations, voice waits for chew, 160 voice lines, real audio playback, caption, voice mute persistence, no repeated lines within each round, grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
     b.close()
 server.shutdown()

@@ -21,7 +21,7 @@ for n in range(4):
         for text in lines:
             memory=io.BytesIO()
             with wave.open(memory,"wb") as wav:
-                voice.synthesize_wav(text, wav, syn_config=SynthesisConfig(length_scale=.96, noise_scale=.5, noise_w_scale=.333))
+                voice.synthesize_wav(text, wav, syn_config=SynthesisConfig(length_scale=1.07, noise_scale=.44, noise_w_scale=.285))
             memory.seek(0)
             with wave.open(memory,"rb") as wav:
                 sample_rate=wav.getframerate()

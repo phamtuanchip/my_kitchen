@@ -35,3 +35,12 @@ main[data-hand="left"]{--scoop-flip:-1;--scoop-angle:24deg}
 #taste-food{position:absolute;left:50%;bottom:24%;z-index:3;font-size:clamp(24px,6vh,55px);line-height:1;pointer-events:none;opacity:0}
 #taste-food.morsel{animation:morsel .40s cubic-bezier(.24,.76,.45,1)}
 @keyframes morsel{0%{opacity:0;transform:translate(-50%,13px) scale(.75)}22%{opacity:1}48%{opacity:1;transform:translate(-50%,-15px) scale(1)}100%{opacity:0;transform:translate(-50%,-24px) scale(.36)}}
+
+/* Cached hit areas and transform-only dragging to keep old tablets responsive. */
+.scoop.dragging{top:0;left:0;filter:none;will-change:transform}
+.scoop.dragging .food,.ghost{filter:none}
+.ghost{left:0;top:0;will-change:transform}
+main.drag-active .plate,main.drag-active .bowl-front{box-shadow:none}
+.foods .picked{visibility:hidden}
+.foods{inset:0 7% 34%;grid-template-rows:repeat(2,1fr)}
+.foods .food{font-size:clamp(21px,min(5.4vw,8.8vh),67px)}
