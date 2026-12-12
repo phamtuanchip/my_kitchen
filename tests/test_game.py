@@ -17,7 +17,9 @@ with sync_playwright() as w:
     p.on('pageerror',lambda err: errors.append(str(err)))
     p.goto(url)
     assert p.locator('#taste').is_disabled()
+    assert p.locator('#music').get_attribute('aria-pressed')=='true'
     p.locator('#openbook').click()
+    p.wait_for_function('!document.querySelector("#musictrack").paused')
     assert p.locator('.card.locked').count()==20
     p.locator('#closebook').click()
     p.get_by_role('button',name='Đồ ngọt').click()
@@ -39,7 +41,12 @@ with sync_playwright() as w:
     p.locator('#closebook').click()
     p.locator('#audio').click()
     assert p.locator('#audio').get_attribute('aria-pressed')=='false'
+    assert p.locator('#music').get_attribute('aria-pressed')=='true'
+    p.locator('#music').click()
+    assert p.locator('#music').get_attribute('aria-pressed')=='false'
+    p.wait_for_function('document.querySelector("#musictrack").paused')
     p.reload()
+    assert p.locator('#music').get_attribute('aria-pressed')=='false'
     assert p.locator('#audio').get_attribute('aria-pressed')=='false'
     p.locator('#openbook').click()
     assert p.locator('#count').inner_text()=='1/20 món đã nếm'

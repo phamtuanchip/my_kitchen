@@ -1,6 +1,6 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bếp Mây ASMR</title><link rel="stylesheet" href="game.css">
 <main>
-<header><div class="brand">☁ <span>Bếp Mây</span> <small>ASMR</small></div><div class="actions"><button id="audio" aria-label="Âm thanh" aria-pressed="true">♫</button><button id="openbook" aria-label="Sổ món đã nếm">📖 <b>Sổ món</b></button></div></header>
+<header><div class="brand">☁ <span>Bếp Mây</span> <small>ASMR</small></div><div class="actions"><button id="music" aria-label="Nhạc nền" aria-pressed="true">♫</button><button id="audio" aria-label="Âm thanh ASMR" aria-pressed="true">🔊</button><button id="openbook" aria-label="Sổ món đã nếm">📖 <b>Sổ món</b></button></div></header>
 <section class="play" aria-label="Gian bếp">
 <div class="left"><div class="zone" id="zone"><div class="scoop" id="spoon" aria-hidden="true"></div><div id="bowl" class="bowl"><div class="bowl-back"></div><div class="foods" id="foods"></div><div class="bowl-front"><span>✿</span></div></div></div></div>
 <div class="right"><div id="cat" role="img" aria-label="Mèo đầu bếp đang đợi nếm">
@@ -26,4 +26,4 @@
 <footer id="categories" aria-label="Nhóm món"></footer>
 </main>
 <dialog id="book"><div class="bookhead"><div><h1>Sổ món của Mây</h1><div id="count"></div></div><button id="closebook" aria-label="Đóng sổ">✕</button></div><div id="entries"></div></dialog>
-<script src="game.js"></script></html>
+<audio id="musictrack" src="bep-may-loop.ogg" preload="none" loop playsinline></audio><script src="game.js"></script></html>

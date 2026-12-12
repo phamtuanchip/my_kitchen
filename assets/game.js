@@ -6,11 +6,31 @@ const data=[
  {name:'Món mặn',icon:'🥟',tint:'#d9efd4',list:[['sushi','Sushi','🍣','soft'],['hacao','Há cảo','🥟','soft'],['com','Cơm nắm','🍙','soft'],['tempura','Tôm tempura','🍤','crunch'],['khoai','Khoai tây chiên','🍟','crunch']]},
  {name:'Đồ uống',icon:'🧋',tint:'#e8d9fa',list:[['taro','Trà sữa','🧋','sip'],['sinh','Sinh tố dâu','🥤','sip'],['mat','Trà xanh','🍵','sip'],['sua','Sữa tươi','🥛','sip'],['dua2','Nước dừa','🥥','sip']]}
 ];
-const key='bepmay.book.v1'; const volKey='bepmay.audio.v1';
+const key='bepmay.book.v1'; const volKey='bepmay.audio.v1'; const musicKey='bepmay.music.v1';
 const all=data.flatMap(g=>g.list.map(f=>({f,tint:g.tint})));
-let seen=new Set(), enabled=true;
-try{const raw=JSON.parse(localStorage.getItem(key)||'[]'); if(Array.isArray(raw))seen=new Set(raw.filter(k=>all.some(a=>a.f[0]===k))); enabled=localStorage.getItem(volKey)!=='off'}catch(_){}
+let seen=new Set(), enabled=true, musicOn=true;
+try{const raw=JSON.parse(localStorage.getItem(key)||'[]'); if(Array.isArray(raw))seen=new Set(raw.filter(k=>all.some(a=>a.f[0]===k))); enabled=localStorage.getItem(volKey)!=='off'; musicOn=localStorage.getItem(musicKey)!=='off'}catch(_){}
 function save(k,v){try{localStorage.setItem(k,v)}catch(_){}}
+const track=el('musictrack');
+track.volume=.26;
+let interacted=false;
+function syncMusic(){
+ el('music').setAttribute('aria-pressed',String(musicOn));
+ el('music').textContent=musicOn?'♫':'♫̸';
+ el('music').title=musicOn?'Tắt nhạc nền':'Bật nhạc nền';
+ if(musicOn&&interacted&&!document.hidden){ if(track.paused)track.play().catch(()=>{}); }
+ else track.pause();
+}
+function musicGesture(e){
+ if(e.target.closest&&e.target.closest('#music'))return;
+ if(!interacted||(musicOn&&track.paused)){interacted=true;syncMusic();}
+}
+document.addEventListener('pointerup',musicGesture);
+document.addEventListener('click',musicGesture);
+document.addEventListener('keydown',musicGesture);
+document.addEventListener('visibilitychange',syncMusic);
+el('music').onclick=()=>{interacted=true;musicOn=!musicOn;save(musicKey,musicOn?'on':'off');syncMusic()};
+syncMusic();
 let category=0; const picks=[0,0,0,0]; let plate=[]; let drag=null; let timer; let ctx=null;
 function audio(type){
  if(!enabled)return;
@@ -52,7 +72,7 @@ function renderActions(){
   const s=food(f);s.dataset.index=String(i);return s;
  }));
  el('categories').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===category)));
- el('audio').setAttribute('aria-pressed',String(enabled));el('audio').textContent=enabled?'♫':'♫̸';
+ el('audio').setAttribute('aria-pressed',String(enabled));el('audio').textContent=enabled?'🔊':'🔇';el('audio').title=enabled?'Tắt tiếng ASMR':'Bật tiếng ASMR';
 }
 function catchFood(){const list=data[category].list;return list[picks[category]++%list.length];}
 function add(f){

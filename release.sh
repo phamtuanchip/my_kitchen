@@ -9,7 +9,7 @@ EXPECTED=4fbd62109b07b59280c4c886f9f481c76ef3f485c360d82aff0f15dd9091ed2e
 VERSION="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 TAG="v$VERSION"
-ASSET="Bep-May-ASMR.apk"
+ASSET="Bep-May-ASMR-$TAG.apk"
 if [[ "$MODE" == publish ]]; then
   command -v gh >/dev/null
   git diff --quiet HEAD
@@ -26,6 +26,7 @@ if [[ "$MODE" == publish ]]; then
 fi
 node --check assets/game.js
 ./build.sh
+cp "dist/Bep-May-ASMR.apk" "dist/$ASSET"
 cert="$("$BT/apksigner" verify --print-certs "dist/$ASSET" | awk '/certificate SHA-256 digest:/ {print $NF;exit}')"
 test "$cert" = "$EXPECTED"
 (cd dist && sha256sum "$ASSET" > "$ASSET.sha256")
