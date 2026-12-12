@@ -1,0 +1,45 @@
+name: Android install and launch
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build a smoke-test APK with a throwaway key
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          export BEP_KEYSTORE="$RUNNER_TEMP/kitchen-ci.p12"
+          export BEP_KEY_PASS="$(openssl rand -hex 16)"
+          keytool -genkeypair -storetype PKCS12 -keystore "$BEP_KEYSTORE" -storepass:env BEP_KEY_PASS -alias bep-may -keyalg RSA -keysize 2048 -validity 2 -dname CN=Kitchen-CI
+          ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar" ./build.sh
+      - name: Start Android 15 emulator and verify game reaches its main screen
+        run: |
+          set -euo pipefail
+          sudo chmod a+rw /dev/kvm
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager "emulator" "$image"
+          echo no | avdmanager create avd --name kitchen_ci --package "$image" --device pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd kitchen_ci -no-snapshot -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'tail -35 "$RUNNER_TEMP/emulator.log" || true; adb logcat -d -b crash || true' EXIT
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          adb shell input keyevent 82
+          adb install -r dist/Bep-May-ASMR.apk
+          adb shell am start -W vn.bepmay.asmr/.MainActivity
+          for i in $(seq 1 10); do
+            adb shell uiautomator dump /sdcard/kitchen-smoke.xml >/dev/null || true
+            if adb shell cat /sdcard/kitchen-smoke.xml | grep -q 'Nhóm món\|Nếm thử\|Gian bếp'; then
+              adb shell pidof vn.bepmay.asmr
+              exit 0
+            fi
+            sleep 2
+          done
+          adb shell cat /sdcard/kitchen-smoke.xml || true
+          exit 1
