@@ -79,3 +79,15 @@ jobs:
           adb shell am force-stop "$package"
           adb shell am start -W "$package/.MainActivity"
           assert_game_ready
+          python3 tests/android_ui_target.py 'Gợi ý món( cho Mây)?' --tap
+          python3 tests/android_ui_target.py 'Bỏ vào đĩa' --tap
+          python3 tests/android_ui_target.py '(Nếm|Uống) thử' --tap
+          python3 tests/android_ui_target.py 'Sổ món( đã nếm)?' --tap
+          python3 tests/android_ui_target.py 'Yêu thích: .+' --tap
+          python3 tests/android_ui_target.py '★ Yêu thích|Yêu thích' --tap
+          python3 tests/android_ui_target.py 'Bỏ yêu thích: .+'
+          adb shell am force-stop "$package"
+          adb shell am start -W "$package/.MainActivity"
+          assert_game_ready
+          python3 tests/android_ui_target.py 'Sổ món( đã nếm)?' --tap
+          python3 tests/android_ui_target.py 'Bỏ yêu thích: .+'

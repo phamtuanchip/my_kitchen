@@ -10,6 +10,13 @@ const key='bepmay.book.v1'; const volKey='bepmay.audio.v1'; const musicKey='bepm
 const all=data.flatMap(g=>g.list.map(f=>({f,tint:g.tint})));
 let seen=new Set(), enabled=true, musicOn=true, hand='right', voiceOn=true;
 try{const raw=JSON.parse(localStorage.getItem(key)||'[]'); if(Array.isArray(raw))seen=new Set(raw.filter(k=>all.some(a=>a.f[0]===k))); enabled=localStorage.getItem(volKey)!=='off'; musicOn=localStorage.getItem(musicKey)!=='off'; hand=localStorage.getItem(handKey)==='left'?'left':'right'; voiceOn=localStorage.getItem(voiceKey)!=='off'}catch(_){}
+const favoriteKey='bepmay.favorites.v1', bookFilterKey='bepmay.bookFilter.v1';
+let favoriteOnly=false, favorites=new Set();
+try{
+ const raw=JSON.parse(localStorage.getItem(favoriteKey)||'[]');
+ if(Array.isArray(raw))favorites=new Set(raw.filter(id=>seen.has(id)));
+}catch(_){}
+try{favoriteOnly=localStorage.getItem(bookFilterKey)==='favorites';}catch(_){}
 function save(k,v){try{localStorage.setItem(k,v)}catch(_){}}
 const track=el('musictrack');
 track.volume=.26;
@@ -352,13 +359,45 @@ el('suggest-pick').onclick=()=>{
  audio('scoop');add(f);
 };
 const book=el('book');
+function setFavoriteLabel(star,f){
+ const selected=favorites.has(f[0]);
+ star.textContent=selected?'★':'☆';
+ star.setAttribute('aria-pressed',String(selected));
+ star.setAttribute('aria-label',(selected?'Bỏ yêu thích: ':'Yêu thích: ')+f[1]);
+}
+function renderBook(){
+ el('count').textContent=seen.size+'/'+all.length+' món đã nếm';
+ el('book-all').setAttribute('aria-pressed',String(!favoriteOnly));
+ el('book-favorites').setAttribute('aria-pressed',String(favoriteOnly));
+ const entries=all.filter(({f})=>!favoriteOnly||favorites.has(f[0]));
+ el('book-empty').hidden=entries.length>0;
+ el('entries').replaceChildren(...entries.map(({f,tint})=>{
+  const got=seen.has(f[0]);
+  const card=document.createElement('div');card.className='card'+(got?'':' locked');card.style.setProperty('--tint',tint);
+  const ico=document.createElement('span');ico.textContent=got?f[2]:'·';ico.setAttribute('aria-hidden','true');
+  card.append(ico,got?f[1]:'Chưa nếm');
+  if(got){
+   const star=document.createElement('button');star.className='favorite';
+   setFavoriteLabel(star,f);
+   star.onclick=()=>{
+    if(favorites.has(f[0]))favorites.delete(f[0]);else favorites.add(f[0]);
+    save(favoriteKey,JSON.stringify([...favorites]));
+    if(favoriteOnly){renderBook();(el('entries').querySelector('.favorite')||el('book-favorites')).focus();}
+    else setFavoriteLabel(star,f);
+   };
+   card.append(star);
+  }
+  return card;
+ }));
+}
+function setBookFilter(on){
+ favoriteOnly=on;save(bookFilterKey,on?'favorites':'all');renderBook();
+}
+el('book-all').onclick=()=>setBookFilter(false);
+el('book-favorites').onclick=()=>setBookFilter(true);
 function openBook(){
  if(drag||book.open)return;
- el('count').textContent=seen.size+'/'+all.length+' món đã nếm';
- el('entries').replaceChildren(...all.map(({f,tint})=>{
-  const got=seen.has(f[0]);const card=document.createElement('div');card.className='card'+(got?'':' locked');card.style.setProperty('--tint',tint);
-  const ico=document.createElement('span');ico.textContent=got?f[2]:'·';card.append(ico,got?f[1]:'Chưa nếm');return card;
- }));
+ renderBook();
  if(book.showModal)book.showModal();else book.setAttribute('open','');
  audio('tab');
 }

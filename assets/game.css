@@ -54,3 +54,11 @@ main.drag-active .plate,main.drag-active .bowl-front{box-shadow:none}
 .foods .suggested{outline:3px dashed #fff8dc;outline-offset:2px;border-radius:28%;background:#fff8dc50}
 @media(max-height:485px){.hintbar button{min-height:38px;border-radius:13px}}
 @media(max-width:650px){.hintbar{width:100%}.hintbar #suggest span{display:none}.hintbar #suggest{min-width:40px}}
+
+
+.book-filter{display:flex;gap:8px;margin:0 0 12px}
+.book-filter button{padding:0 14px}
+.book-filter button[aria-pressed=true]{background:#f4dabc;border-color:#995d7d}
+#entries .favorite{display:block;min-width:44px;min-height:44px;margin:6px auto 2px;font-size:26px;line-height:1;border-radius:13px}
+#entries .favorite[aria-pressed=true]{background:#ffdf8d;border-color:#a06b38}
+#book-empty{background:#faeade;border-radius:12px;padding:12px;line-height:1.45}

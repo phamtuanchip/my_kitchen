@@ -181,6 +181,27 @@ with sync_playwright() as w:
     p.get_by_role('button',name='Trái cây').tap()
     assert p.locator('#suggest-pick').is_hidden() and p.locator('#foods .suggested').count()==0
     c.set_offline(False)
+    p.locator('#openbook').tap()
+    assert p.locator('#count').inner_text().endswith('/20 món đã nếm')
+    p.locator('#book-favorites').tap()
+    assert p.locator('#book-empty').is_visible() and p.locator('#entries .card').count()==0
+    p.locator('#book-all').tap()
+    p.get_by_role('button',name='Yêu thích: Bánh flan',exact=True).tap()
+    assert p.get_by_role('button',name='Bỏ yêu thích: Bánh flan').get_attribute('aria-pressed')=='true'
+    p.locator('#book-favorites').tap()
+    assert p.locator('#entries .card').count()==1
+    p.reload()
+    c.set_offline(True)
+    p.locator('#openbook').tap()
+    assert p.locator('#book-favorites').get_attribute('aria-pressed')=='true'
+    assert p.locator('#entries .card').count()==1
+    p.get_by_role('button',name='Bỏ yêu thích: Bánh flan').tap()
+    assert p.locator('#book-empty').is_visible()
+    p.locator('#book-all').tap()
+    assert p.locator('#entries .card').count()==20
+    assert p.get_by_role('button',name='Yêu thích: Bánh flan',exact=True).is_visible()
+    p.locator('#closebook').tap()
+    c.set_offline(False)
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
     assert not errors, errors
