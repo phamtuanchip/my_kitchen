@@ -68,7 +68,13 @@ jobs:
             for i in $(seq 1 10); do
               adb shell rm -f /sdcard/kitchen-smoke.xml
               adb shell uiautomator dump /sdcard/kitchen-smoke.xml >/dev/null || true
-              if adb shell cat /sdcard/kitchen-smoke.xml | grep -q 'Nhóm món\|Nếm thử\|Gian bếp'; then
+              xml="$(adb exec-out cat /sdcard/kitchen-smoke.xml 2>/dev/null || true)"
+              if grep -Fq 'resource-id="android:id/immersive_cling_title"' <<< "$xml"; then
+                # Android's first-use full-screen help floats over the fresh emulator app.
+                python3 tests/android_ui_target.py 'Got it' --tap
+                continue
+              fi
+              if grep -Eq 'Nhóm món|Nếm thử|Gian bếp' <<< "$xml"; then
                 adb shell pidof "$package"
                 return 0
               fi
