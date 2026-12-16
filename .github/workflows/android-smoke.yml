@@ -2,6 +2,8 @@ name: Android install and launch
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,7 +36,7 @@ jobs:
           export BEP_KEY_PASS="$(openssl rand -hex 16)"
           keytool -genkeypair -storetype PKCS12 -keystore "$BEP_KEYSTORE" -storepass:env BEP_KEY_PASS -alias bep-may -keyalg RSA -keysize 2048 -validity 2 -dname CN=Kitchen-CI
           ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar" ./build.sh
-      - name: Start Android 15 emulator and verify game reaches its main screen
+      - name: Test Android 15 tablet-sized layout, offline launch and resume
         run: |
           set -euo pipefail
           sudo chmod a+rw /dev/kvm
@@ -45,16 +47,35 @@ jobs:
           trap 'tail -35 "$RUNNER_TEMP/emulator.log" || true; adb logcat -d -b crash || true' EXIT
           timeout 240 adb wait-for-device
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          # Run the same app in a 1280 × 800 landscape tablet-sized Android display.
+          adb shell wm size 800x1280
+          adb shell wm density 160
           adb shell input keyevent 82
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell getprop ro.build.version.release
+          adb shell dumpsys webviewupdate | grep 'Current WebView package' || true
           adb install -r dist/Bep-May-ASMR.apk
-          adb shell am start -W vn.bepmay.asmr/.MainActivity
-          for i in $(seq 1 10); do
-            adb shell uiautomator dump /sdcard/kitchen-smoke.xml >/dev/null || true
-            if adb shell cat /sdcard/kitchen-smoke.xml | grep -q 'Nhóm món\|Nếm thử\|Gian bếp'; then
-              adb shell pidof vn.bepmay.asmr
-              exit 0
-            fi
-            sleep 2
-          done
-          adb shell cat /sdcard/kitchen-smoke.xml || true
-          exit 1
+          package=vn.bepmay.asmr
+          assert_game_ready() {
+            for i in $(seq 1 10); do
+              adb shell rm -f /sdcard/kitchen-smoke.xml
+              adb shell uiautomator dump /sdcard/kitchen-smoke.xml >/dev/null || true
+              if adb shell cat /sdcard/kitchen-smoke.xml | grep -q 'Nhóm món\|Nếm thử\|Gian bếp'; then
+                adb shell pidof "$package"
+                return 0
+              fi
+              sleep 2
+            done
+            adb shell cat /sdcard/kitchen-smoke.xml || true
+            return 1
+          }
+          adb shell am force-stop "$package"
+          adb shell am start -W "$package/.MainActivity"
+          assert_game_ready
+          adb shell input keyevent KEYCODE_HOME
+          adb shell am start -W "$package/.MainActivity"
+          assert_game_ready
+          adb shell am force-stop "$package"
+          adb shell am start -W "$package/.MainActivity"
+          assert_game_ready

@@ -145,6 +145,25 @@ with sync_playwright() as w:
         touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
     assert p.locator('#served [data-food-id]').evaluate_all('items=>items.map(x=>x.dataset.foodId)')==['dau','dua']
     assert p.locator('#foods .picked').count()==0
+    # A second input cannot serve or open the book mid-drag, and cancelling clears the scoop.
+    pts=scoop_path(0)
+    touch.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':pts[0][0],'y':pts[0][1]}]})
+    p.evaluate("document.querySelector('#taste').click(); document.querySelector('#openbook').click()")
+    assert p.locator('#served .food').count()==2
+    assert not p.locator('#book').evaluate('d=>d.open')
+    p.evaluate("window.dispatchEvent(new Event('blur'))")
+    touch.send('Input.dispatchTouchEvent', {'type':'touchCancel','touchPoints':[]})
+    assert p.locator('#spoon.dragging, #plate.ready, #foods .picked').count()==0
+
+    # Four batches of five real pointer gestures, exercising distinct food coordinates.
+    for group in ['Trái cây','Đồ ngọt','Món mặn','Đồ uống']:
+        p.reload()
+        p.get_by_role('button',name=group).click()
+        for slot in [0,1,2,3,0]:
+            expected=p.locator('#foods [data-slot="'+str(slot)+'"]').get_attribute('data-food-id')
+            scoop_to_plate(slot)
+            assert p.locator('#served .food').last.get_attribute('data-food-id')==expected
+        assert p.locator('#served .food').count()==5
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
     assert not errors, errors
