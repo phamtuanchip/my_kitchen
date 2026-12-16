@@ -145,6 +145,63 @@ with sync_playwright() as w:
         touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
     assert p.locator('#served [data-food-id]').evaluate_all('items=>items.map(x=>x.dataset.foodId)')==['dau','dua']
     assert p.locator('#foods .picked').count()==0
+    # A second input cannot serve or open the book mid-drag, and cancelling clears the scoop.
+    pts=scoop_path(0)
+    touch.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':pts[0][0],'y':pts[0][1]}]})
+    p.evaluate("document.querySelector('#taste').click(); document.querySelector('#openbook').click()")
+    assert p.locator('#served .food').count()==2
+    assert not p.locator('#book').evaluate('d=>d.open')
+    p.evaluate("window.dispatchEvent(new Event('blur'))")
+    touch.send('Input.dispatchTouchEvent', {'type':'touchCancel','touchPoints':[]})
+    assert p.locator('#spoon.dragging, #plate.ready, #foods .picked').count()==0
+
+    # Four batches of five real pointer gestures, exercising distinct food coordinates.
+    for group in ['Trái cây','Đồ ngọt','Món mặn','Đồ uống']:
+        p.reload()
+        p.get_by_role('button',name=group).click()
+        for slot in [0,1,2,3,0]:
+            expected=p.locator('#foods [data-slot="'+str(slot)+'"]').get_attribute('data-food-id')
+            scoop_to_plate(slot)
+            assert p.locator('#served .food').last.get_attribute('data-food-id')==expected
+        assert p.locator('#served .food').count()==5
+    p.reload()
+    c.set_offline(True)
+    p.locator('#suggest').tap()
+    first=p.locator('#foods .suggested').first.get_attribute('data-food-id')
+    assert p.locator('#hint').inner_text().startswith('Mây gợi ý ')
+    assert p.locator('#served .food').count()==0
+    p.locator('#suggest').tap()
+    second=p.locator('#foods .suggested').first.get_attribute('data-food-id')
+    assert first!=second
+    p.locator('#suggest-pick').tap()
+    assert p.locator('#served .food').get_attribute('data-food-id')==second
+    assert p.locator('#taste').is_enabled() and p.locator('#cat.chew, #cat.sip').count()==0
+    assert p.locator('#suggest-pick').is_hidden()
+    p.locator('#suggest').tap()
+    p.get_by_role('button',name='Trái cây').tap()
+    assert p.locator('#suggest-pick').is_hidden() and p.locator('#foods .suggested').count()==0
+    c.set_offline(False)
+    p.locator('#openbook').tap()
+    assert p.locator('#count').inner_text().endswith('/20 món đã nếm')
+    p.locator('#book-favorites').tap()
+    assert p.locator('#book-empty').is_visible() and p.locator('#entries .card').count()==0
+    p.locator('#book-all').tap()
+    p.get_by_role('button',name='Yêu thích: Bánh flan',exact=True).tap()
+    assert p.get_by_role('button',name='Bỏ yêu thích: Bánh flan').get_attribute('aria-pressed')=='true'
+    p.locator('#book-favorites').tap()
+    assert p.locator('#entries .card').count()==1
+    p.reload()
+    c.set_offline(True)
+    p.locator('#openbook').tap()
+    assert p.locator('#book-favorites').get_attribute('aria-pressed')=='true'
+    assert p.locator('#entries .card').count()==1
+    p.get_by_role('button',name='Bỏ yêu thích: Bánh flan').tap()
+    assert p.locator('#book-empty').is_visible()
+    p.locator('#book-all').tap()
+    assert p.locator('#entries .card').count()==20
+    assert p.get_by_role('button',name='Yêu thích: Bánh flan',exact=True).is_visible()
+    p.locator('#closebook').tap()
+    c.set_offline(False)
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
     assert not errors, errors

@@ -2,6 +2,8 @@ name: Android install and launch
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,27 +36,84 @@ jobs:
           export BEP_KEY_PASS="$(openssl rand -hex 16)"
           keytool -genkeypair -storetype PKCS12 -keystore "$BEP_KEYSTORE" -storepass:env BEP_KEY_PASS -alias bep-may -keyalg RSA -keysize 2048 -validity 2 -dname CN=Kitchen-CI
           ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar" ./build.sh
-      - name: Start Android 15 emulator and verify game reaches its main screen
+      - name: Test Android 15 tablet-sized layout, offline launch and resume
         run: |
           set -euo pipefail
           sudo chmod a+rw /dev/kvm
           image='system-images;android-35;google_apis;x86_64'
           sdkmanager "emulator" "platform-tools" "$image"
-          echo no | avdmanager create avd --name kitchen_ci --package "$image" --device pixel_6
-          "$ANDROID_HOME/emulator/emulator" -avd kitchen_ci -no-snapshot -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          trap 'tail -35 "$RUNNER_TEMP/emulator.log" || true; adb logcat -d -b crash || true' EXIT
-          timeout 240 adb wait-for-device
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager --verbose create avd --force --name kitchen_ci --package "$image" \
+            --path "$ANDROID_AVD_HOME/kitchen_ci.avd" --device pixel_6 </dev/null
+          test -s "$ANDROID_AVD_HOME/kitchen_ci.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx kitchen_ci
+          "$ANDROID_HOME/emulator/emulator" -avd kitchen_ci -no-snapshot -no-window -no-audio -no-boot-anim -no-metrics -cores 2 -memory 2048 -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'tail -50 "$RUNNER_TEMP/emulator.log" | grep -vE "adb public key|adb.pubkey=" || true; adb logcat -d -b crash || true' EXIT
+          timeout 240 bash -c 'until adb get-state 2>/dev/null | grep -Fxq device; do kill -0 "$1" || exit 1; sleep 3; done' _ "$emulator_pid"
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          # Run the same app in a 1280 × 800 landscape tablet-sized Android display.
           adb shell input keyevent 82
-          adb install -r dist/Bep-May-ASMR.apk
-          adb shell am start -W vn.bepmay.asmr/.MainActivity
-          for i in $(seq 1 10); do
-            adb shell uiautomator dump /sdcard/kitchen-smoke.xml >/dev/null || true
-            if adb shell cat /sdcard/kitchen-smoke.xml | grep -q 'Nhóm món\|Nếm thử\|Gian bếp'; then
-              adb shell pidof vn.bepmay.asmr
-              exit 0
-            fi
-            sleep 2
-          done
-          adb shell cat /sdcard/kitchen-smoke.xml || true
-          exit 1
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
+          # sys.boot_completed appears before the launcher and background system services settle.
+          sleep 20
+          adb shell wm size 800x1280
+          adb shell wm density 160
+          sleep 5
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell getprop ro.build.version.release
+          adb shell dumpsys webviewupdate | grep 'Current WebView package' || true
+          adb install --no-incremental -r dist/Bep-May-ASMR.apk
+          package=vn.bepmay.asmr
+          assert_game_ready() {
+            for i in $(seq 1 10); do
+              adb shell rm -f /sdcard/kitchen-smoke.xml
+              adb shell uiautomator dump /sdcard/kitchen-smoke.xml >/dev/null || true
+              xml="$(adb exec-out cat /sdcard/kitchen-smoke.xml 2>/dev/null || true)"
+              if grep -Fq 'resource-id="android:id/immersive_cling_title"' <<< "$xml"; then
+                # Android's first-use full-screen help floats over the fresh emulator app.
+                python3 tests/android_ui_target.py 'Got it' --tap
+                continue
+              fi
+              if grep -Fq "Process system isn't responding" <<< "$xml"; then
+                # A slow hosted Android system is not an app ANR. Do not close/restart the game.
+                python3 tests/android_ui_target.py 'Wait' --tap
+                sleep 6
+                continue
+              fi
+              if grep -Eq 'Nhóm món|Nếm thử|Gian bếp' <<< "$xml"; then
+                adb shell pidof "$package"
+                return 0
+              fi
+              sleep 2
+            done
+            adb shell cat /sdcard/kitchen-smoke.xml || true
+            return 1
+          }
+          adb shell am force-stop "$package"
+          adb shell am start -W "$package/.MainActivity"
+          assert_game_ready
+          adb shell input keyevent KEYCODE_HOME
+          adb shell am start -W "$package/.MainActivity"
+          assert_game_ready
+          adb shell am force-stop "$package"
+          adb shell am start -W "$package/.MainActivity"
+          assert_game_ready
+          python3 tests/android_ui_target.py 'Gợi ý món( cho Mây)?' --tap
+          python3 tests/android_ui_target.py 'Bỏ vào đĩa' --tap
+          python3 tests/android_ui_target.py '(Nếm|Uống) thử' --tap
+          python3 tests/android_ui_target.py 'Sổ món( đã nếm)?' --tap
+          python3 tests/android_ui_target.py 'Yêu thích: .+' --tap
+          python3 tests/android_ui_target.py '★ Yêu thích|Yêu thích' --tap
+          python3 tests/android_ui_target.py 'Bỏ yêu thích: .+'
+          adb shell am force-stop "$package"
+          adb shell am start -W "$package/.MainActivity"
+          assert_game_ready
+          python3 tests/android_ui_target.py 'Sổ món( đã nếm)?' --tap
+          python3 tests/android_ui_target.py 'Bỏ yêu thích: .+'
