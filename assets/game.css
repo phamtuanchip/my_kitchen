@@ -44,3 +44,13 @@ main.drag-active .plate,main.drag-active .bowl-front{box-shadow:none}
 .foods .picked{visibility:hidden}
 .foods{inset:0 7% 34%;grid-template-rows:repeat(2,1fr)}
 .foods .food{font-size:clamp(21px,min(5.4vw,8.8vh),67px)}
+
+
+/* Optional visual meal suggestion; the spoon remains the main game. */
+.hintbar{justify-self:center;display:flex;align-items:center;justify-content:center;gap:clamp(4px,1vw,12px);max-width:100%;z-index:2}
+.hintbar button{white-space:nowrap;padding:0 clamp(6px,1.1vw,14px);font-size:clamp(12px,1.8vw,18px)}
+.hintbar #hint{line-height:1.24;min-width:0}
+.hintbar #suggest-pick{background:#d9efd4}
+.foods .suggested{outline:3px dashed #fff8dc;outline-offset:2px;border-radius:28%;background:#fff8dc50}
+@media(max-height:485px){.hintbar button{min-height:38px;border-radius:13px}}
+@media(max-width:650px){.hintbar{width:100%}.hintbar #suggest span{display:none}.hintbar #suggest{min-width:40px}}

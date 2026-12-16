@@ -164,6 +164,23 @@ with sync_playwright() as w:
             scoop_to_plate(slot)
             assert p.locator('#served .food').last.get_attribute('data-food-id')==expected
         assert p.locator('#served .food').count()==5
+    p.reload()
+    c.set_offline(True)
+    p.locator('#suggest').tap()
+    first=p.locator('#foods .suggested').first.get_attribute('data-food-id')
+    assert p.locator('#hint').inner_text().startswith('Mây gợi ý ')
+    assert p.locator('#served .food').count()==0
+    p.locator('#suggest').tap()
+    second=p.locator('#foods .suggested').first.get_attribute('data-food-id')
+    assert first!=second
+    p.locator('#suggest-pick').tap()
+    assert p.locator('#served .food').get_attribute('data-food-id')==second
+    assert p.locator('#taste').is_enabled() and p.locator('#cat.chew, #cat.sip').count()==0
+    assert p.locator('#suggest-pick').is_hidden()
+    p.locator('#suggest').tap()
+    p.get_by_role('button',name='Trái cây').tap()
+    assert p.locator('#suggest-pick').is_hidden() and p.locator('#foods .suggested').count()==0
+    c.set_offline(False)
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
     assert not errors, errors

@@ -31,7 +31,7 @@ document.addEventListener('keydown',musicGesture);
 document.addEventListener('visibilitychange',syncMusic);
 el('music').onclick=()=>{interacted=true;musicOn=!musicOn;save(musicKey,musicOn?'on':'off');syncMusic()};
 syncMusic();
-let category=0; let plate=[]; let drag=null; let dragFrame=0;
+let category=0; let suggestion=null, lastSuggestion=null; let plate=[]; let drag=null; let dragFrame=0;
 const bowlSlots=data.map(group=>Array.from({length:8},(_,i)=>group.list[i%group.list.length]));
 const nextSlot=data.map(group=>8%group.list.length); let ctx=null, fxBus=null;
 let tasting=null;
@@ -150,6 +150,7 @@ function food(f){const s=document.createElement('span');s.className='food';s.tex
 function renderBowl(){
  el('foods').replaceChildren(...bowlSlots[category].map((f,i)=>{
   const node=food(f);node.dataset.slot=String(i);node.dataset.foodId=f[0];
+  if(f[0]===suggestion)node.classList.add('suggested');
   node.style.transform='rotate('+([-13,11,4,-9,5,-14,8,-3][i])+'deg)';return node;
  }));
 }
@@ -163,6 +164,9 @@ function refillSlot(cat,slot){
 }
 function setHint(s){el('hint').textContent=s;}
 function renderActions(){
+ const pick=el('suggest-pick');
+ pick.hidden=!suggestion;
+ pick.disabled=plate.length>=5;
  el('taste').disabled=!plate.length||!!activeVoice||!!tasting;
  el('taste').textContent=tasting?(tasting.type==='sip'?'Mây đang uống…':'Mây đang nhai…'):(plate[0]?.[3]==='sip'?'Uống thử':'Nếm thử');
  const served=el('served');served.replaceChildren(...plate.map((f,i)=>{
@@ -174,6 +178,7 @@ function renderActions(){
 
 function add(f){
  if(plate.length>=5){setHint('Đĩa đầy rồi, cho Mây nếm nhé!');return;}
+ if(suggestion===f[0]){suggestion=null;renderBowl();}
  plate.push(f);
  audio(f[3]==='sip'?'dropDrink':isJuicy(f[3])?'dropJuicy':isCrisp(f[3])?'dropCrisp':'dropSoft');
  renderActions();animateOnce(el('plate'),'landing');setHint(f[3]==='sip'?'Đã rót xong. Cho Mây uống thử nhé!':'Kéo món về phía Mây hoặc bấm Nếm thử.');
@@ -326,9 +331,26 @@ data.forEach((g,i)=>{
  const b=document.createElement('button');b.style.setProperty('--tint',g.tint);
  const icon=document.createElement('span');icon.className='ico';icon.setAttribute('aria-hidden','true');icon.textContent=g.icon;
  const label=document.createElement('span');label.textContent=g.name;b.append(icon,label);
- b.onclick=()=>{if(drag)return;category=i;audio('tab');renderBowl();renderActions();setHint('Múc '+g.name.toLocaleLowerCase('vi')+' vào đĩa bằng cán thìa.');};
+ b.onclick=()=>{if(drag)return;suggestion=null;category=i;audio('tab');renderBowl();renderActions();setHint('Múc '+g.name.toLocaleLowerCase('vi')+' vào đĩa bằng cán thìa.');};
  el('categories').append(b);
 });
+el('suggest').onclick=()=>{
+ if(drag)return;
+ const choices=all.filter(({f})=>f[0]!==lastSuggestion);
+ const {f}=choices[Math.floor(Math.random()*choices.length)];
+ suggestion=lastSuggestion=f[0];
+ category=data.findIndex(g=>g.list.includes(f));
+ renderBowl();renderActions();
+ setHint('Mây gợi ý '+f[2]+' '+f[1]+'!');
+};
+el('suggest-pick').onclick=()=>{
+ if(drag||!suggestion||plate.length>=5)return;
+ const slot=bowlSlots[category].findIndex(f=>f[0]===suggestion);
+ if(slot===-1)return;
+ const f=bowlSlots[category][slot];
+ refillSlot(category,slot);
+ audio('scoop');add(f);
+};
 const book=el('book');
 function openBook(){
  if(drag||book.open)return;

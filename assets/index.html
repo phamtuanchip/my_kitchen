@@ -23,7 +23,11 @@
 </svg><div id="hearts" aria-hidden="true">♥</div><span id="taste-food" aria-hidden="true"></span><div id="voice-caption" aria-hidden="true" hidden></div>
 </div><div id="plate" class="plate" aria-label="Đĩa đã múc"><div id="served"></div></div><button id="taste" class="taste" disabled>Nếm thử</button></div>
 </section>
-<div id="hint" aria-live="polite">Giữ cán thìa, đưa đầu thìa vào tô rồi thả món lên đĩa.</div>
+<div class="hintbar">
+ <button id="suggest" aria-label="Gợi ý món cho Mây" title="Gợi ý món cho Mây">💡 <span>Gợi ý món</span></button>
+ <div id="hint" aria-live="polite">Giữ cán thìa, đưa đầu thìa vào tô rồi thả món lên đĩa.</div>
+ <button id="suggest-pick" hidden>Bỏ vào đĩa</button>
+</div>
 <footer id="categories" aria-label="Nhóm món"></footer>
 </main>
 <dialog id="book"><div class="bookhead"><div><h1>Sổ món của Mây</h1><div id="count"></div></div><button id="closebook" aria-label="Đóng sổ">✕</button></div><div id="entries"></div></dialog>
