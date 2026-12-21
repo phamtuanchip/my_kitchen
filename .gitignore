@@ -10,3 +10,8 @@ dist/
 *.pass
 .env*
 __pycache__/
+
+.gradle/
+build/
+*.aab
+local.properties

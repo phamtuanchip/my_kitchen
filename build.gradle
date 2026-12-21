@@ -1,0 +1,89 @@
+plugins {
+    id 'com.android.application' version '8.13.1'
+}
+
+// The manifest stays the version source for both the historical APK script and Gradle.
+def factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+factory.setNamespaceAware(true)
+factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+def sourceManifest = file("AndroidManifest.xml")
+def xml = factory.newDocumentBuilder().parse(sourceManifest)
+def manifestElement = xml.documentElement
+def sdk = manifestElement.getElementsByTagName("uses-sdk").item(0)
+def androidNs = "http://schemas.android.com/apk/res/android"
+def packageName = manifestElement.getAttribute("package")
+def appMin = sdk.getAttributeNS(androidNs, "minSdkVersion").toInteger()
+def appTarget = sdk.getAttributeNS(androidNs, "targetSdkVersion").toInteger()
+def appCode = manifestElement.getAttributeNS(androidNs, "versionCode").toInteger()
+def appVersion = manifestElement.getAttributeNS(androidNs, "versionName")
+def keystorePath = providers.environmentVariable("BEP_KEYSTORE").orNull
+def signingPassword = providers.environmentVariable("BEP_KEY_PASS").orNull
+if ((keystorePath != null) != (signingPassword != null)) {
+    throw new GradleException("Provide both BEP_KEYSTORE and BEP_KEY_PASS, or neither.")
+}
+
+if (keystorePath != null) {
+    def expected = file("release.sh").readLines("UTF-8").find { it.startsWith("EXPECTED=") }?.substring(9)
+    if (!(expected ==~ /[0-9a-f]{64}/)) {
+        throw new GradleException("Could not read the previous APK signing certificate fingerprint.")
+    }
+    def store = java.security.KeyStore.getInstance(file(keystorePath), signingPassword.toCharArray())
+    def certificate = store.getCertificate("bep-may")
+    def found = certificate == null ? null :
+        java.security.MessageDigest.getInstance("SHA-256").digest(certificate.encoded).encodeHex().toString()
+    if (found != expected) {
+        throw new GradleException("Release key does not match the previous Bếp Mây APK signer.")
+    }
+}
+
+
+// AGP owns the namespace; remove only the legacy package attribute in its generated input.
+def gradleManifest = layout.buildDirectory.file("generated/play/AndroidManifest.xml").get().asFile
+def preparePlayManifest = tasks.register("preparePlayManifest") {
+    inputs.file(sourceManifest)
+    outputs.file(gradleManifest)
+    doLast {
+        gradleManifest.parentFile.mkdirs()
+        gradleManifest.setText(sourceManifest.getText("UTF-8").replaceFirst(/ package="[^"]+"/, ""), "UTF-8")
+    }
+}
+
+android {
+    namespace = packageName
+    compileSdk = appTarget
+    defaultConfig {
+        applicationId = packageName
+        minSdk = appMin
+        targetSdk = appTarget
+        versionCode = appCode
+        versionName = appVersion
+    }
+    sourceSets {
+        main {
+            manifest.srcFile gradleManifest
+            java.srcDirs = ["java"]
+            res.srcDirs = ["res"]
+            assets.srcDirs = ["assets"]
+        }
+    }
+    signingConfigs {
+        if (keystorePath != null) {
+            release {
+                storeFile = file(keystorePath)
+                storePassword = signingPassword
+                keyAlias = "bep-may"
+                keyPassword = signingPassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+        }
+        release {
+            if (keystorePath != null) signingConfig = signingConfigs.release
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn preparePlayManifest }

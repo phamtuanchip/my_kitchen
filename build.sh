@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 SDK="${ANDROID_SDK_ROOT:-/tmp/bep-sdk}"
 BT="${ANDROID_BUILD_TOOLS:-$SDK/android-15}"
-API="${ANDROID_JAR:-$SDK/android-35/android.jar}"
+API="${ANDROID_JAR:-$SDK/android-36/android.jar}"
 : "${BEP_KEYSTORE:?Set BEP_KEYSTORE to the private signing keystore path}"
 : "${BEP_KEY_PASS:?Export BEP_KEY_PASS for signing}"
 rm -rf .build/classes .build/dex

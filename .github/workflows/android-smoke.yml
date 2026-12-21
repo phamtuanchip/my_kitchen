@@ -29,11 +29,11 @@ jobs:
       - name: Build a smoke-test APK with a throwaway key
         run: |
           set -euo pipefail
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
           export BEP_KEYSTORE="$RUNNER_TEMP/kitchen-ci.p12"
           export BEP_KEY_PASS="$(openssl rand -hex 16)"
           keytool -genkeypair -storetype PKCS12 -keystore "$BEP_KEYSTORE" -storepass:env BEP_KEY_PASS -alias bep-may -keyalg RSA -keysize 2048 -validity 2 -dname CN=Kitchen-CI
-          ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar" ./build.sh
+          ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar" ./build.sh
       - name: Start Android 15 emulator and verify game reaches its main screen
         run: |
           set -euo pipefail
