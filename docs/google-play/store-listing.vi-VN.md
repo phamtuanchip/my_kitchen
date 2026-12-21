@@ -6,7 +6,9 @@
 
 **Mô tả đầy đủ:**
 
-Bếp Mây ASMR là trò chơi cho trẻ nhỏ, không có quảng cáo. Bé cầm thìa múc món từ tô ra đĩa rồi cho mèo Mây nếm thử. Có 20 món thuộc bốn nhóm: trái cây, đồ ngọt, món mặn và đồ uống. Món đã nếm sẽ tự vào sổ để bé mở ra xem lại.
+Bếp Mây ASMR bắt đầu từ một ý tưởng của cô con gái thứ hai của tôi. Sau khi xem một video ASMR, bé muốn có một trò chơi để tự tay múc món và nghe những âm thanh vui tai như trong video. Bé tự mô tả trò chơi mình muốn cho một trợ lý AI, rồi nhờ AI viết ứng dụng. Thế là Bếp Mây ra đời.
+
+Đây là một trò chơi cho trẻ nhỏ, không có quảng cáo. Bé cầm thìa múc món từ tô ra đĩa rồi cho mèo Mây nếm thử. Có 20 món thuộc bốn nhóm: trái cây, đồ ngọt, món mặn và đồ uống. Món đã nếm sẽ tự vào sổ để bé mở ra xem lại.
 
 Trò chơi hoạt động ngoại tuyến, không cần tài khoản. Bố mẹ có thể bật tắt riêng nhạc nền, tiếng ASMR và giọng Mây.
 
