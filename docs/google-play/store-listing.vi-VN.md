@@ -2,13 +2,15 @@
 
 **Tên:** Bếp Mây ASMR
 
-**Mô tả ngắn:** Múc món, cho mèo Mây nếm thử và sưu tầm 20 món trong căn bếp offline.
+**Mô tả ngắn:** Cho mèo Mây nếm 20 món trong căn bếp offline, không quảng cáo.
 
 **Mô tả đầy đủ:**
 
-Vào bếp cùng mèo Mây! Cầm thìa, múc thức ăn từ tô sang đĩa rồi cho Mây nếm thử. Khám phá 20 món thuộc bốn nhóm: trái cây, đồ ngọt, món mặn và đồ uống. Mỗi món đã nếm sẽ tự vào sổ để bạn xem lại.
+Bếp Mây ASMR là trò chơi cho trẻ nhỏ, không có quảng cáo. Bé cầm thìa múc món từ tô ra đĩa rồi cho mèo Mây nếm thử. Có 20 món thuộc bốn nhóm: trái cây, đồ ngọt, món mặn và đồ uống. Món đã nếm sẽ tự vào sổ để bé mở ra xem lại.
 
-Chơi offline, không cần tài khoản. Bạn có thể đổi tay cầm thìa và bật tắt riêng nhạc nền, âm thanh ASMR và giọng Mây.
+Trò chơi hoạt động ngoại tuyến, không cần tài khoản. Bố mẹ có thể bật tắt riêng nhạc nền, tiếng ASMR và giọng Mây.
+
+Bố mẹ muốn có món mới hoặc cách chơi khác? Hãy góp ý qua địa chỉ hỗ trợ trên Google Play để Bếp Mây cân nhắc bổ sung trong các bản sau.
 
 ## Danh sách hình cần chuẩn bị
 
