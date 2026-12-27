@@ -20,7 +20,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-public final class MainActivity extends Activity {
+public class MainActivity extends Activity {
     private static final String TAG = "BepMay";
     private static final String GAME_URL = "file:///android_asset/index.html";
     private FrameLayout root;
