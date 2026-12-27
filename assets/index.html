@@ -1,6 +1,6 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bếp Mây ASMR</title><link rel="stylesheet" href="game.css">
 <main>
-<header><div class="brand">☁ <span>Bếp Mây</span> <small>ASMR</small></div><div class="actions"><button id="friends" aria-label="Chọn bạn thú" aria-haspopup="dialog">🐱</button><button id="handed" aria-label="Đổi tay cầm thìa" title="Đổi tay cầm thìa">Tay phải</button><button id="music" aria-label="Nhạc nền" aria-pressed="true">♫</button><button id="voice" aria-label="Giọng Mây" aria-pressed="true">🗨</button><button id="audio" aria-label="Âm thanh ASMR" aria-pressed="true">🔊</button><button id="openbook" aria-label="Sổ món đã nếm">📖 <b>Sổ món</b></button></div></header>
+<header><div class="brand">☁ <span>Bếp Mây</span> <small>ASMR</small></div><div class="actions"><button id="friends" aria-label="Chọn bạn thú" aria-haspopup="dialog">🐱</button><button id="handed" aria-label="Đổi tay cầm thìa" title="Đổi tay cầm thìa">Tay phải</button><button id="music" aria-label="Nhạc nền" aria-pressed="true">♫</button><button id="voice" aria-label="Giọng bạn thú" aria-pressed="true">🗨</button><button id="audio" aria-label="Âm thanh ASMR" aria-pressed="true">🔊</button><button id="openbook" aria-label="Sổ món đã nếm">📖 <b>Sổ món</b></button></div></header>
 <section class="play" aria-label="Gian bếp">
 <div class="left"><div class="zone" id="zone"><div class="scoop" id="spoon"><span class="spoon-tip" id="spoon-tip" aria-hidden="true"></span><button class="spoon-grip" id="spoon-grip" aria-label="Cán thìa: giữ để nhấc và kéo" title="Cầm vào cán thìa"></button></div><div id="bowl" class="bowl"><div class="bowl-back"></div><div class="foods" id="foods"></div><div class="bowl-front"><span>✿</span></div></div></div></div>
 <div class="right"><div id="cat" role="img" aria-label="Mèo đầu bếp đang đợi nếm">
@@ -39,7 +39,7 @@
 </div><div id="plate" class="plate" aria-label="Đĩa đã múc"><div id="served"></div></div><button id="taste" class="taste" disabled>Nếm thử</button></div>
 </section>
 <div class="hintbar">
- <button id="suggest" aria-label="Gợi ý món cho Mây" title="Gợi ý món cho Mây">💡 <span>Gợi ý món</span></button>
+ <button id="suggest" aria-label="Gợi ý món" title="Gợi ý món">💡 <span>Gợi ý món</span></button>
  <div id="hint" aria-live="polite">Giữ cán thìa, đưa đầu thìa vào tô rồi đưa tới miệng hoặc đĩa.</div>
  <button id="suggest-pick" hidden>Bỏ vào đĩa</button>
 </div>
@@ -49,7 +49,7 @@
  <form method="dialog" class="bookhead"><h1 id="friends-title">Chọn bạn thú</h1><button aria-label="Đóng">×</button></form>
  <div id="portraits"></div>
 </dialog>
-<dialog id="book" aria-labelledby="book-title"><div class="bookhead"><div><h1 id="book-title">Sổ món của Mây</h1><div id="count"></div></div><button id="closebook" aria-label="Đóng sổ">✕</button></div>
+<dialog id="book" aria-labelledby="book-title"><div class="bookhead"><div><h1 id="book-title">Sổ món của bạn thú</h1><div id="count"></div></div><button id="closebook" aria-label="Đóng sổ">✕</button></div>
 <div class="book-filter" role="group" aria-label="Lọc sổ món">
  <button id="book-all" aria-pressed="true">Tất cả</button>
  <button id="book-favorites" aria-pressed="false">★ Yêu thích</button>

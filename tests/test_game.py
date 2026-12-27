@@ -52,7 +52,7 @@ with sync_playwright() as w:
     p.locator('#closebook').click()
     gesture(center(p,'#served .food'),center(p,'#cat'))
     assert p.locator('#cat').evaluate("c=>c.classList.contains('chew')")
-    assert p.locator('#taste').inner_text()=='Mây đang nhai…'
+    assert p.locator('#taste').inner_text()=='Mèo đang nhai…'
     assert p.locator('#mayvoice').evaluate('a=>a.paused')
     assert p.locator('#served .food').count()==0
     assert p.evaluate("['scoop','dropSoft','soft'].every(k=>window.fxEvents.includes(k))")
@@ -108,7 +108,7 @@ with sync_playwright() as w:
         p.locator('#taste').click()
         if g=='Đồ uống':
             assert p.locator('#cat').evaluate("c=>c.classList.contains('sip') && !c.classList.contains('chew')")
-            assert p.locator('#taste').inner_text()=='Mây đang uống…'
+            assert p.locator('#taste').inner_text()=='Mèo đang uống…'
             assert p.locator('#cat .sip-straw').evaluate("s=>getComputedStyle(s).opacity")=='1'
         p.wait_for_function("!document.querySelector('#cat').classList.contains('chew') && !document.querySelector('#cat').classList.contains('sip')")
     assert p.locator('#served .food').count()==0
@@ -117,9 +117,11 @@ with sync_playwright() as w:
     assert p.locator('#served .food').count()==5
     p.screenshot(path=str(root/'dist'/'Bep-May-Demo-Touch.png'))
     changes=p.evaluate('''() => {
-      let clips=Array.from({length:17},()=>pickVoice("nho")[3]);
-      return new Set(clips.slice(0,8)).size===8 && new Set(clips.slice(8,16)).size===8
-          && clips[7]!==clips[8] && clips[15]!==clips[16];
+      const n=BEP_VOICE.nho.filter(c=>!c[3].includes("Mây")).length;
+      let clips=Array.from({length:2*n+1},()=>pickVoice("nho")[3]);
+      if(clips.some(s=>s.includes("Mây")))return false;
+      return new Set(clips.slice(0,n)).size===n && new Set(clips.slice(n,2*n)).size===n
+          && clips[n-1]!==clips[n] && clips[2*n-1]!==clips[2*n];
     }''')
     assert changes
     p.reload()
@@ -168,7 +170,7 @@ with sync_playwright() as w:
     c.set_offline(True)
     p.locator('#suggest').tap()
     first=p.locator('#foods .suggested').first.get_attribute('data-food-id')
-    assert p.locator('#hint').inner_text().startswith('Mây gợi ý ')
+    assert p.locator('#hint').inner_text().startswith('Bạn mèo gợi ý ')
     assert p.locator('#served .food').count()==0
     p.locator('#suggest').tap()
     second=p.locator('#foods .suggested').first.get_attribute('data-food-id')
