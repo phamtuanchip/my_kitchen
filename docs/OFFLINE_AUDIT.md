@@ -1,0 +1,9 @@
+# Offline release audit • issue 16
+
+The 0.1.9 APK and AAB use vn.bepmay.asmr, target 36 and min 23. No runtime libraries outside the platform for the offline Gradle flavor. The QA flavor alone depends on Google Mobile Ads. The embedded WebView requires a supported device provider. Keep the provider updated. The offline launcher is exported for Android. No JavaScript bridge, cleartext, backup or network permission. Local asset navigation is now restricted on API 23 as well as API 24+. File-origin cross-access is disabled explicitly. Local crash reports contain technical stack data and can leave the device through the user-selected Android share sheet. Review adult mediation, disclosure and retention before distribution. The app still needs a public privacy page and in-app policy.
+
+The 931390-byte AAB produced a 928058–928659 byte bundletool download estimate without ABI splits. Voice banks are already compressed. Muted FX now skip creating the AudioContext and decoding the bank. Once decoded, the redundant base64 string is released. No lossy asset recompression. The initial unsigned trial AAB was 926763 bytes. Signing overhead prevents a direct size comparison.
+
+On API 34 x86_64, a single cold/hot start of the signed baseline measured 908/112 ms on 2048×922 and 1273/169 ms on 1920×1200. PSS 56635/57461 KiB. The separate debug build measured 1871/113 and 1352/169 ms with PSS 85031/84977 KiB. Debug versus release is not a speed comparison. Frame counts were too short and CPU samples included other variants. Repeat after final release signing. Battery life, physical-device input latency, API 23 and ARM remain unverified.
+
+The headless Chromium touch suite identified a lost compatibility click after dragging. Testing included all three friends, food and drink via spoon and plate, cancellation, offline persistence and playback. Keep issue 16 open through the signed release matrix.

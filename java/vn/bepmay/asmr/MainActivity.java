@@ -53,6 +53,8 @@ public class MainActivity extends Activity {
             game.getSettings().setAllowFileAccess(false);
             game.getSettings().setAllowContentAccess(false);
             game.getSettings().setBlockNetworkLoads(true);
+            game.getSettings().setAllowFileAccessFromFileURLs(false);
+            game.getSettings().setAllowUniversalAccessFromFileURLs(false);
             game.setWebViewClient(new GameClient());
             root.addView(game, new FrameLayout.LayoutParams(-1, -1));
             game.loadUrl(GAME_URL);
@@ -64,6 +66,12 @@ public class MainActivity extends Activity {
     }
 
     private final class GameClient extends WebViewClient {
+        // API 23 calls the string overload. Keep the same navigation policy.
+        @SuppressWarnings("deprecation")
+        @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            return !GAME_URL.equals(url);
+        }
+
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
             return !GAME_URL.equals(req.getUrl().toString());
         }
