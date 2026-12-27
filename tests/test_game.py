@@ -10,7 +10,7 @@ def center(p, selector):
     return q['x']+q['width']/2,q['y']+q['height']/2
 with sync_playwright() as w:
     b=w.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
-    c=b.new_context(viewport={'width':1280,'height':800},has_touch=True,device_scale_factor=1)
+    c=b.new_context(locale='vi-VN',viewport={'width':1280,'height':800},has_touch=True,device_scale_factor=1)
     p=c.new_page()
     errors=[]
     p.set_default_timeout(4500)
@@ -274,7 +274,7 @@ with sync_playwright() as w:
             const r=n.getBoundingClientRect();
             return r.x>=0 && r.y>=0 && r.right<=innerWidth && r.bottom<=innerHeight && n.scrollWidth<=n.clientWidth+1;
         })''')
-        p.locator('#chooser form button').tap()
+        p.locator('#chooser form button:not(#language)').tap()
     print('PASS: three friends, both routes, food and drink, cancellation, busy and full plate, persistence and layout')
     assert not errors, errors
     print('PASS: precise touch selects two different fruits, zero layout reads during drag, offline ASMR bank decoded; mango/grape/watermelon have separate impact textures, animated bite, scoop/drop cues, separate chewing and sipping animations, voice waits for chew, 160 voice lines, real audio playback, caption, voice mute persistence, no repeated lines within each round, grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')

@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-VOICE = {"assets/voice/clips.js", *(f"assets/voice/may-{i}.ogg" for i in range(4))}
+VOICE = {"assets/voice/clips-en.js", *(f"assets/voice/en-{i}.ogg" for i in range(4)), "assets/voice/clips.js", *(f"assets/voice/may-{i}.ogg" for i in range(4))}
 
 
 def package(apk, dex=None):
@@ -28,7 +28,7 @@ def package(apk, dex=None):
         for name, path in assets.items():
             if src.read(name) != path.read_bytes():
                 raise ValueError(f"Asset differs from source: {name}")
-        print(f"Verified {len(assets)} APK assets including the voice index and four banks")
+        print(f"Verified {len(assets)} APK assets including the voice index and eight banks")
 
 
 if __name__ == "__main__":

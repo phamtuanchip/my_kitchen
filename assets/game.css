@@ -82,3 +82,9 @@ main.drag-active .plate,main.drag-active .bowl-front{box-shadow:none}
  #cat svg,.food,.scoop:not(.loaded){filter:none}
 }
 #entries .card{contain:layout paint}
+
+#language{font-size:16px;padding:5px 10px;white-space:nowrap;min-width:82px}
+#chooser .bookhead{gap:8px}
+#friends-title{font-size:clamp(16px,3vw,25px)}
+html[lang=en] .brand{font-size:clamp(18px,3vw,40px)}
+@media(max-width:760px){html[lang=en] .brand{font-size:17px}}

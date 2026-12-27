@@ -81,13 +81,13 @@ jobs:
                 python3 tests/android_ui_target.py 'Got it' --tap
                 continue
               fi
-              if grep -Fq "Process system isn't responding" <<< "$xml"; then
+              if grep -Eq "(Process system|Pixel Launcher) isn't responding" <<< "$xml"; then
                 # A slow hosted Android system is not an app ANR. Do not close/restart the game.
                 python3 tests/android_ui_target.py 'Wait' --tap
                 sleep 6
                 continue
               fi
-              if grep -Eq 'Nhóm món|Nếm thử|Gian bếp' <<< "$xml"; then
+              if grep -Eq 'Nhóm món|Nếm thử|Gian bếp|Food groups|Taste|Kitchen' <<< "$xml"; then
                 adb shell pidof "$package"
                 return 0
               fi
@@ -105,15 +105,15 @@ jobs:
           adb shell am force-stop "$package"
           adb shell am start -W "$package/.MainActivity"
           assert_game_ready
-          python3 tests/android_ui_target.py 'Gợi ý món( cho Mây)?' --tap
-          python3 tests/android_ui_target.py 'Bỏ vào đĩa' --tap
-          python3 tests/android_ui_target.py '(Nếm|Uống) thử' --tap
-          python3 tests/android_ui_target.py 'Sổ món( đã nếm)?' --tap
-          python3 tests/android_ui_target.py 'Yêu thích: .+' --tap
-          python3 tests/android_ui_target.py '★ Yêu thích|Yêu thích' --tap
-          python3 tests/android_ui_target.py 'Bỏ yêu thích: .+'
+          python3 tests/android_ui_target.py 'Gợi ý món( cho Mây)?|Suggest' --tap
+          python3 tests/android_ui_target.py 'Bỏ vào đĩa|Add to plate' --tap
+          python3 tests/android_ui_target.py '(Nếm|Uống) thử|Taste|Drink' --tap
+          python3 tests/android_ui_target.py 'Sổ món( đã nếm)?|Food book' --tap
+          python3 tests/android_ui_target.py 'Yêu thích: .+|Favourite: .+' --tap
+          python3 tests/android_ui_target.py '★ Yêu thích|Yêu thích|★ Favourites|Favourites' --tap
+          python3 tests/android_ui_target.py 'Bỏ yêu thích: .+|Remove favourite: .+'
           adb shell am force-stop "$package"
           adb shell am start -W "$package/.MainActivity"
           assert_game_ready
-          python3 tests/android_ui_target.py 'Sổ món( đã nếm)?' --tap
-          python3 tests/android_ui_target.py 'Bỏ yêu thích: .+'
+          python3 tests/android_ui_target.py 'Sổ món( đã nếm)?|Food book' --tap
+          python3 tests/android_ui_target.py 'Bỏ yêu thích: .+|Remove favourite: .+'
