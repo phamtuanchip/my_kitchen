@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import com.google.ads.mediation.admob.AdMobAdapter;
 import com.google.android.gms.ads.*;
 
@@ -22,11 +23,30 @@ public final class BannerTestActivity extends MainActivity {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
         column.setBackgroundColor(0xfff5f5f5);
-        column.addView(game, new LinearLayout.LayoutParams(-1, 0, 1));
+        // The bundled game has a 300 CSS px minimum. Measure the whole game
+        // at that height on short phones and scale only that child. Android
+        // applies the inverse transform for taps and drags. Never scale the ad.
+        FrameLayout viewport = new FrameLayout(this) {
+            @Override protected void onMeasure(int w, int h) {
+                int width = MeasureSpec.getSize(w);
+                int height = MeasureSpec.getSize(h);
+                int virtualHeight = Math.max(height, px(302));
+                float scale = height > 0 ? (float) height / virtualHeight : 1f;
+                game.setPivotX(0);
+                game.setPivotY(0);
+                game.setScaleX(scale);
+                game.setScaleY(scale);
+                game.measure(MeasureSpec.makeMeasureSpec(Math.round(width / scale), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(virtualHeight, MeasureSpec.EXACTLY));
+                setMeasuredDimension(width, height);
+            }
+        };
+        viewport.addView(game);
+        column.addView(viewport, new LinearLayout.LayoutParams(-1, 0, 1));
         super.setContentView(column);
         column.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
-            // Keep 480dp for play, 48dp of dead space, 50dp banner and 16dp bottom inset.
-            if (r-l < px(640) || b-t < px(594)) {
+            // 206dp minimum play area + 48dp separation + 50dp ad + 16dp inset.
+            if (r-l < px(540) || b-t < px(320)) {
                 removeBanner(column);
                 return;
             }
@@ -40,7 +60,7 @@ public final class BannerTestActivity extends MainActivity {
     }
 
     private void startBanner(LinearLayout column) {
-        if (isDestroyed() || isFinishing() || column.getHeight() < px(594) || column.getWidth() < px(640)) return;
+        if (isDestroyed() || isFinishing() || column.getHeight() < px(320) || column.getWidth() < px(540)) return;
         MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
                 .setAgeRestrictedTreatment(AgeRestrictedTreatment.CHILD)
                 .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G).build());
