@@ -25,7 +25,7 @@ for n in range(4):
    samples=samples[max(0,nz[0]-int(.05*rate)):nz[-1]+int(.13*rate)]
    assert .35<len(samples)/rate<6,(food,text)
    samples=(samples*17500/max(.1,float(abs(samples).max()))).astype('<i2')
-   gap=np.zeros(round(rate*.28),dtype='<i2')
+   gap=np.zeros(round(rate*.6),dtype='<i2')
    banks[food].append([n,round(count/rate,4),round(len(samples)/rate,4),text])
    pcm.extend([samples,gap]);count+=len(samples)+len(gap)
  subprocess.run(['ffmpeg','-v','error','-y','-f','s16le','-ac','1','-ar',str(rate),'-i','-','-ar','22050','-c:a','libvorbis','-q:a','0',str(out/f'en-{n}.ogg')],input=np.concatenate(pcm).tobytes(),check=True)

@@ -7,6 +7,7 @@ root=Path(__file__).resolve().parents[1]
 banks=root/'assets/voice'
 vi=json.loads((banks/'clips.js').read_text('utf8').split('=',1)[1].strip().rstrip(';'))
 en=json.loads((banks/'clips-en.js').read_text('utf8').split('=',1)[1].strip().rstrip(';'))
+assert 'Mmm,' not in str(en)
 assert en.keys()==vi.keys() and len(en)==20
 for pack in [en,vi]:
     for food,lines in pack.items():
@@ -35,9 +36,29 @@ with sync_playwright() as w:
         p.wait_for_function("activeVoice && !voicePlayer.paused && voicePlayer.currentTime>0")
         assert '/en-' in p.locator('#mayvoice').get_attribute('src')
         p.wait_for_function('!activeVoice')
+    # A throttled renderer must not let the next line leak into playback.
+    p.evaluate('''() => {
+      window.restoreFrame = window.requestAnimationFrame;
+      window.requestAnimationFrame = () => 0;
+      speakFood(window.BEP_VOICE_EN.xoai[1]);
+    }''')
+    p.wait_for_function('activeVoice && !voicePlayer.paused', polling=20)
+    p.wait_for_function('!activeVoice && voicePlayer.paused', polling=20, timeout=2300)
+    assert p.evaluate('voicePlayer.currentTime < window.BEP_VOICE_EN.xoai[2][1]')
+    p.evaluate('() => {window.requestAnimationFrame = window.restoreFrame;}')
     p.locator('#friends').tap()
     p.locator('#language').tap()
     assert p.title()=='Bếp Mây'
+    assert 'Giữ cán thìa' in p.locator('#hint').inner_text()
+    p.locator('#suggest').tap()
+    p.locator('#suggest-pick').tap()
+    p.locator('#friends').tap()
+    p.locator('#language').tap()
+    assert 'plate' in p.locator('#hint').inner_text()
+    assert p.locator('#taste').is_enabled()
+    p.locator('#friends').tap()
+    p.locator('#language').tap()
+    assert 'đĩa' in p.locator('#hint').inner_text()
     p.reload()
     assert p.title()=='Bếp Mây'
     assert p.locator('#cat').get_attribute('data-pal')=='bear'

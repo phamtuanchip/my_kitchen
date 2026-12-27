@@ -159,6 +159,10 @@ function speakFood(clip){
   track.volume=.12;
   voicePlayer.play().then(()=>{
    if(activeVoice!==q)return;
+   // Rendering may stall while the decoder continues into the next line.
+   clearTimeout(q.timer);
+   const remaining=Math.min(duration,Math.max(0,stopAt-voicePlayer.currentTime));
+   q.timer=setTimeout(()=>endVoice(q),Math.ceil(remaining*1000)+25);
    const tick=()=>{
     if(activeVoice!==q)return;
     if(voicePlayer.currentTime>=stopAt||voicePlayer.ended){endVoice(q);return;}
@@ -531,6 +535,10 @@ el('language').onclick=()=>{
  if(drag||tasting||activeVoice)return;
  english=!english;save(languageKey,english?'en':'vi');
  delete voicePlayer.dataset.bank;
- suggestion=null;applyLanguage();el('chooser').close();
+ suggestion=null;applyLanguage();
+ setHint(plate.length
+  ?tr('Chạm để mời bạn nếm món trên đĩa.','Tap to serve the food on the plate.')
+  :'Giữ cán thìa, đưa đầu thìa vào tô rồi đưa tới miệng hoặc đĩa.');
+ el('chooser').close();
 };
 applyLanguage();
