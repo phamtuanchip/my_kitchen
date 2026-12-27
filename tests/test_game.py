@@ -204,6 +204,76 @@ with sync_playwright() as w:
     c.set_offline(False)
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
+    p.locator('#openbook').tap()
+    p.get_by_role('button',name='Yêu thích: Bánh flan',exact=True).tap()
+    p.locator('#closebook').tap()
+    p.set_viewport_size({'width':1280,'height':800})
+    p.goto(url)
+    for control in ['audio','music','voice']:
+        if p.locator('#'+control).get_attribute('aria-pressed')=='true':
+            p.locator('#'+control).tap()
+    if center(p,'#spoon-grip')[0]<center(p,'#spoon-tip')[0]:
+        p.locator('#handed').tap()
+    c.set_offline(True)
+    def feed_path():
+        grip,approach,item,_=scoop_path(0)
+        tip=center(p,'#spoon-tip')
+        mouth=center(p,'#cat .bite')
+        return grip,approach,item,tuple(mouth[i]+grip[i]-tip[i] for i in range(2))
+    def served():
+        return p.locator('#served .food').evaluate_all('nodes=>nodes.map(n=>n.dataset.foodId)')
+    for pal in ['cat','dog','bear']:
+        p.locator('#friends').tap()
+        choice=p.locator('#portraits [data-pal="'+pal+'"]')
+        choice.tap()
+        assert p.locator('#cat').get_attribute('data-pal')==pal
+        for tab,action in [(0,'chew'),(3,'sip')]:
+            p.locator('#categories button').nth(tab).tap()
+            grip,approach,item,mouth=feed_path()
+            print(pal,action,grip,approach,item,mouth,plate,flush=True)
+            route(grip,approach,item,(650,120))
+            assert not served() and not p.evaluate('!!tasting')
+            route(grip,mouth)
+            assert not p.evaluate('!!tasting')
+            for event,point in [('touchStart',grip),('touchMove',approach),('touchMove',item),('touchMove',mouth)]:
+                touch.send('Input.dispatchTouchEvent',{'type':event,'touchPoints':[dict(zip(('x','y'),point))]})
+            p.wait_for_selector('#cat.inviting')
+            touch.send('Input.dispatchTouchEvent',{'type':'touchCancel','touchPoints':[]})
+            assert not p.evaluate('!!tasting || !!drag')
+            scoop_to_plate()
+            old=served()
+            assert len(old)==1
+            wanted=p.locator('#foods [data-slot="0"]').get_attribute('data-food-id')
+            route(*feed_path())
+            assert p.evaluate('tasting?.food[0]')==wanted and wanted
+            assert p.locator('#cat.'+action).count()==1
+            p.locator('#friends').tap()
+            assert not p.locator('#chooser').is_visible()
+            route(*feed_path())
+            assert served()==old and p.evaluate('tasting.food[0]')==wanted
+            p.wait_for_function('!tasting')
+            gesture(center(p,'#served .food'),center(p,'#cat'))
+            assert p.locator('#cat.'+action).count()==1 and not served()
+            p.wait_for_function('!tasting')
+    for _ in range(5):
+        scoop_to_plate()
+    old=served()
+    assert len(old)==5
+    route(*feed_path())
+    assert p.evaluate('tasting.type')=='sip' and served()==old
+    c.set_offline(False)
+    p.reload()
+    assert p.locator('#cat').get_attribute('data-pal')=='bear'
+    assert p.evaluate("favorites.has('flan') && seen.has('flan') && seen.size>=3")
+    for width,height in [(800,480),(1024,600),(1280,800)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        p.locator('#friends').tap()
+        assert p.evaluate('''[...document.querySelectorAll('header button,#portraits button,#chooser')].every(n=>{
+            const r=n.getBoundingClientRect();
+            return r.x>=0 && r.y>=0 && r.right<=innerWidth && r.bottom<=innerHeight && n.scrollWidth<=n.clientWidth+1;
+        })''')
+        p.locator('#chooser form button').tap()
+    print('PASS: three friends, both routes, food and drink, cancellation, busy and full plate, persistence and layout')
     assert not errors, errors
     print('PASS: precise touch selects two different fruits, zero layout reads during drag, offline ASMR bank decoded; mango/grape/watermelon have separate impact textures, animated bite, scoop/drop cues, separate chewing and sipping animations, voice waits for chew, 160 voice lines, real audio playback, caption, voice mute persistence, no repeated lines within each round, grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
     b.close()

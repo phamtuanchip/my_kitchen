@@ -62,3 +62,17 @@ main.drag-active .plate,main.drag-active .bowl-front{box-shadow:none}
 #entries .favorite{display:block;min-width:44px;min-height:44px;margin:6px auto 2px;font-size:26px;line-height:1;border-radius:13px}
 #entries .favorite[aria-pressed=true]{background:#ffdf8d;border-color:#a06b38}
 #book-empty{background:#faeade;border-radius:12px;padding:12px;line-height:1.45}
+
+[data-pal="cat"] :is(.puppy,.teddy,.snout),
+[data-pal="dog"] :is(.kitten,.teddy),
+[data-pal="bear"] :is(.kitten,.puppy){display:none}
+#chooser{border:0;border-radius:24px;background:#fff6e6;color:var(--ink);width:min(92vw,550px);padding:16px}
+#chooser::backdrop{background:#542e4d66}
+#portraits{display:flex;gap:8px;margin-top:10px}
+#portraits button{flex:1;min-width:0;height:auto;padding:6px;font-size:clamp(14px,3vw,20px)}
+#portraits svg{display:block;width:100%;height:min(24vh,112px)}
+#portraits [aria-pressed=true]{outline:4px solid #538c71;background:#def6dd}
+#cat.inviting .bite{opacity:1;stroke:#fff6a6;stroke-width:6;filter:drop-shadow(0 0 8px orange)}
+#cat.inviting .smile{opacity:0}
+@media(max-width:760px){.brand small,.actions b{display:none}.actions{gap:4px}.actions button{padding:0 5px}}
+@media(max-width:530px){.brand{display:none}header{justify-content:center}}

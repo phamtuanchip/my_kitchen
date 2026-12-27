@@ -66,6 +66,7 @@ function audio(type){
   if(ctx.state==='suspended')ctx.resume().catch(()=>{});
   const cue=window.BEP_FX.clips[type];if(!cue)return;
   const source=ctx.createBufferSource();source.buffer=fxBuffer;
+  if(tasting?.type===type)source.playbackRate.value={cat:1,dog:1.1,bear:.91}[pal];
   source.connect(fxBus);source.start(0,cue[0],cue[1]);
  }catch(_){}
 }
@@ -83,7 +84,7 @@ el('handed').onclick=()=>{
  if(drag)return;
  hand=hand==='left'?'right':'left';
  save(handKey,hand);updateHand();
- setHint('Giữ cán thìa, đưa đầu thìa vào tô rồi thả món lên đĩa.');
+ setHint('Giữ cán thìa, đưa đầu thìa vào tô rồi đưa tới miệng hoặc đĩa.');
 };
 updateHand();
 const voicePlayer=el('mayvoice'), caption=el('voice-caption');
@@ -169,13 +170,43 @@ function refillSlot(cat,slot){
  if(next===old&&seenNow.size===list.length)next=list[nextSlot[cat]++%list.length];
  slots[slot]=next;
 }
-function setHint(s){el('hint').textContent=s;}
+const pals={cat:['Mèo','🐱'],dog:['Chó','🐶'],bear:['Gấu bông','🧸']};
+const palKey='bepmay.pal.v1';
+let pal='cat';
+try{
+ const saved=localStorage.getItem(palKey);
+ if(Object.keys(pals).includes(saved))pal=saved;
+}catch(_){}
+function showPal(){
+ const [name,icon]=pals[pal];
+ el('cat').dataset.pal=pal;
+ el('cat').setAttribute('aria-label',name+' đầu bếp');
+ el('friends').textContent=icon;
+ el('friends').title='Chọn bạn thú · '+name;
+ for(const b of el('portraits').children)b.setAttribute('aria-pressed',String(b.dataset.pal===pal));
+}
+for(const [id,[name]] of Object.entries(pals)){
+ const b=document.createElement('button'),svg=el('cat').querySelector('svg').cloneNode(true);
+ svg.querySelectorAll('defs,.bite,.sip-straw').forEach(node=>node.remove());
+ b.dataset.pal=id;b.append(svg,name);
+ b.onclick=()=>{
+  if(drag||tasting||activeVoice)return;
+  pal=id;save(palKey,id);showPal();el('chooser').close();
+  setHint('Múc món cho '+name+' nhé!');audio('tab');
+ };
+ el('portraits').append(b);
+}
+showPal();
+el('friends').onclick=()=>{
+ if(!drag&&!tasting&&!activeVoice)el('chooser').showModal();
+};
+function setHint(s){el('hint').textContent=s.replace(/Mây/g,pal==='cat'?'Mây':pals[pal][0]);}
 function renderActions(){
  const pick=el('suggest-pick');
  pick.hidden=!suggestion;
  pick.disabled=plate.length>=5;
  el('taste').disabled=!plate.length||!!activeVoice||!!tasting;
- el('taste').textContent=tasting?(tasting.type==='sip'?'Mây đang uống…':'Mây đang nhai…'):(plate[0]?.[3]==='sip'?'Uống thử':'Nếm thử');
+ el('taste').textContent=tasting?(pal==='cat'?'Mây ':pals[pal][0]+' ')+(tasting.type==='sip'? 'đang uống…':'đang nhai…'):(plate[0]?.[3]==='sip'?'Uống thử':'Nếm thử');
  const served=el('served');served.replaceChildren(...plate.map((f,i)=>{
   const s=food(f);s.dataset.index=String(i);s.dataset.foodId=f[0];return s;
  }));
@@ -203,7 +234,10 @@ function stopTasting(q, speak){
 }
 function taste(i){
  if(drag||i<0||i>=plate.length||activeVoice||tasting)return;
- const [f]=plate.splice(i,1), clip=pickVoice(f[0]), type=f[3], ms=TASTE_MS[type]||1900;
+ serve(plate.splice(i,1)[0]);
+}
+function serve(f){
+ const clip=pickVoice(f[0]), type=f[3], ms=TASTE_MS[type]||1900;
  seen.add(f[0]);save(key,JSON.stringify([...seen]));
  const cat=el('cat'), action=type==='sip'?'hút ':'nhai ';
  tasting={type,food:f,clip,timer:0};
@@ -250,6 +284,9 @@ function start(e,source,i=-1){
  }else{
   const spoon=el('spoon'), tip=centerOf(el('spoon-tip').getBoundingClientRect()),c=centerOf(spoon.getBoundingClientRect());
   d.tipX=tip.x-x;d.tipY=tip.y-y;d.offX=c.x-x;d.offY=c.y-y;d.spoon=spoon;d.cat=category;
+  const face=el('cat').querySelector('svg').getBoundingClientRect();
+  const scale=Math.min(face.width/326,face.height/242);
+  d.mouth={x:face.left+face.width/2+scale,y:face.top+face.height/2+42*scale,r:Math.max(36,55*scale)};
   d.plateBox=el('plate').getBoundingClientRect();
   d.items=[...el('foods').children].map((node,i)=>{
    const r=node.getBoundingClientRect(),c=centerOf(r);
@@ -269,6 +306,9 @@ function grabFood(d,item){
  // Input processing does not synthesize audio or force layout.
  audio('scoop');
 }
+function atMouth(d){
+ return d.grab&&!tasting&&!activeVoice&&Math.hypot(d.x+d.tipX-d.mouth.x,d.y+d.tipY-d.mouth.y)<=d.mouth.r;
+}
 function paintDrag(d){
  const {x,y}=d;
  if(d.source==='bowl'){
@@ -282,6 +322,7 @@ function paintDrag(d){
    }
   }
   d.samples.length=0;
+  el('cat').classList.toggle('inviting',!!atMouth(d));
  }else{d.ghost.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)';}
  d.lastX=x;d.lastY=y;
 }
@@ -307,7 +348,11 @@ function end(e,cancel=false){
   d.spoon.querySelectorAll('.food').forEach(n=>n.remove());el('plate').classList.remove('ready');
   document.querySelector('main').classList.remove('drag-active');
   if(d.grab)d.grab.node.classList.remove('picked');
-  if(!cancel&&d.grab&&overPlate){
+  el('cat').classList.remove('inviting');
+  if(!cancel&&atMouth(d)){
+   if(suggestion===d.grab.entry[0])suggestion=null;
+   refillSlot(d.cat,d.grab.slot);renderBowl();serve(d.grab.entry);
+  }else if(!cancel&&d.grab&&overPlate){
    if(plate.length<5){add(d.grab.entry);refillSlot(d.cat,d.grab.slot);renderBowl();}
    else setHint('Đĩa đầy rồi, cho Mây nếm nhé!');
   }
@@ -338,7 +383,7 @@ data.forEach((g,i)=>{
  const b=document.createElement('button');b.style.setProperty('--tint',g.tint);
  const icon=document.createElement('span');icon.className='ico';icon.setAttribute('aria-hidden','true');icon.textContent=g.icon;
  const label=document.createElement('span');label.textContent=g.name;b.append(icon,label);
- b.onclick=()=>{if(drag)return;suggestion=null;category=i;audio('tab');renderBowl();renderActions();setHint('Múc '+g.name.toLocaleLowerCase('vi')+' vào đĩa bằng cán thìa.');};
+ b.onclick=()=>{if(drag)return;suggestion=null;category=i;audio('tab');renderBowl();renderActions();setHint('Múc '+g.name.toLocaleLowerCase('vi')+', đưa tới miệng hoặc đĩa.');};
  el('categories').append(b);
 });
 el('suggest').onclick=()=>{
