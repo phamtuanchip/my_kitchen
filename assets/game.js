@@ -531,6 +531,10 @@ el('language').onclick=()=>{
  if(drag||tasting||activeVoice)return;
  english=!english;save(languageKey,english?'en':'vi');
  delete voicePlayer.dataset.bank;
- suggestion=null;applyLanguage();el('chooser').close();
+ suggestion=null;applyLanguage();
+ setHint(plate.length
+  ?tr('Chạm để mời bạn nếm món trên đĩa.','Tap to serve the food on the plate.')
+  :'Giữ cán thìa, đưa đầu thìa vào tô rồi đưa tới miệng hoặc đĩa.');
+ el('chooser').close();
 };
 applyLanguage();

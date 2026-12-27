@@ -38,6 +38,16 @@ with sync_playwright() as w:
     p.locator('#friends').tap()
     p.locator('#language').tap()
     assert p.title()=='Bếp Mây'
+    assert 'Giữ cán thìa' in p.locator('#hint').inner_text()
+    p.locator('#suggest').tap()
+    p.locator('#suggest-pick').tap()
+    p.locator('#friends').tap()
+    p.locator('#language').tap()
+    assert 'plate' in p.locator('#hint').inner_text()
+    assert p.locator('#taste').is_enabled()
+    p.locator('#friends').tap()
+    p.locator('#language').tap()
+    assert 'đĩa' in p.locator('#hint').inner_text()
     p.reload()
     assert p.title()=='Bếp Mây'
     assert p.locator('#cat').get_attribute('data-pal')=='bear'
