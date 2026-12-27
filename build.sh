@@ -16,9 +16,10 @@ else
 fi
 "$BT/d8" --lib "$API" --min-api 23 --output .build/dex .build/classes/vn/bepmay/asmr/*.class
 "$BT/aapt2" compile --dir res -o .build/res.zip
-"$BT/aapt2" link -I "$API" --manifest AndroidManifest.xml -A assets -o .build/unsigned.apk .build/res.zip
-(cd .build/dex && zip -q -0 ../unsigned.apk classes.dex)
+"$BT/aapt2" link -I "$API" --manifest AndroidManifest.xml -o .build/unsigned.apk .build/res.zip
+python3 tools/package_assets.py .build/unsigned.apk --dex .build/dex/classes.dex
 "$BT/zipalign" -p -f 4 .build/unsigned.apk .build/aligned.apk
 "$BT/apksigner" sign --ks "$BEP_KEYSTORE" --ks-key-alias bep-may --ks-pass env:BEP_KEY_PASS --key-pass env:BEP_KEY_PASS --out dist/Bep-May-ASMR.apk .build/aligned.apk
 "$BT/apksigner" verify --verbose --print-certs dist/Bep-May-ASMR.apk
 "$BT/zipalign" -c -p 4 dist/Bep-May-ASMR.apk
+python3 tools/package_assets.py dist/Bep-May-ASMR.apk

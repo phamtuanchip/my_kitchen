@@ -1,4 +1,6 @@
 # Phát hành Bếp Mây ASMR
+Dùng Python 3 để đóng gói theo build.sh. Trước khi phát hành, chạy `python3 tools/package_assets.py dist/Bep-May-ASMR.apk` trên APK đã ký và thử phát lời thoại trên Android khi tắt nhạc và ASMR.
+
 1. Tăng cả `versionCode` và `versionName` trong AndroidManifest.xml; viết ghi chú `docs/vX.Y.Z.md`. Chờ job Android install and launch xanh. Khi có thiết bị thật, thử kéo/múc, nếm, lưu sổ và âm thanh.
 2. Chuẩn bị JDK, Android SDK Platform 35 và Build Tools theo README. Lấy khóa ký riêng từ két lưu trữ của chủ repo, alias `bep-may`; đặt đường dẫn `BEP_KEYSTORE`, mật khẩu `BEP_KEY_PASS` trong môi trường cục bộ. Không đưa khóa hoặc mật khẩu vào GitHub, log hay asset.
 3. Chạy `./release.sh prepare` để build, kiểm tra fingerprint và tạo Bep-May-ASMR-vX.Y.Z.apk và tệp SHA-256 trong `dist/`. So sánh checksum sau khi tải từ GitHub.
