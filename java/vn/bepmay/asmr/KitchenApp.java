@@ -28,7 +28,7 @@ public final class KitchenApp extends Application {
 
     static void record(Context context, String stage, Throwable initial) {
         try (FileOutputStream out = context.openFileOutput(REPORT, MODE_PRIVATE)) {
-            StringBuilder clean = new StringBuilder("Bếp Mây ASMR\n");
+            StringBuilder clean = new StringBuilder(local(context, "Bếp Mây", "Little Kitchen Studio")).append('\n');
             clean.append("Android API: ").append(Build.VERSION.SDK_INT).append('\n');
             clean.append("Stage: ").append(stage).append('\n');
             // Only exception types and stack frames. Never include exception messages, user content or IDs.
@@ -48,6 +48,11 @@ public final class KitchenApp extends Application {
 
     static boolean hasReport(Context context) { return context.getFileStreamPath(REPORT).isFile(); }
 
+    @SuppressWarnings("deprecation")
+    static String local(Context context, String vi, String en) {
+        return "en".equals(context.getResources().getConfiguration().locale.getLanguage()) ? en : vi;
+    }
+
     static void offerPreviousReport(Activity activity) {
         if (!activity.isFinishing() && hasReport(activity)) showReport(activity);
     }
@@ -60,14 +65,14 @@ public final class KitchenApp extends Application {
             int n;
             while (contents.size() < 16_384 && (n = in.read(buffer)) > 0) contents.write(buffer, 0, n);
             String preview = new String(contents.toByteArray(), StandardCharsets.UTF_8);
-            new AlertDialog.Builder(activity).setTitle("Báo cáo lỗi trên máy")
+            new AlertDialog.Builder(activity).setTitle(local(activity, "Báo cáo lỗi trên máy", "Local error report"))
                 .setMessage(preview)
-                .setNegativeButton("Đóng", null)
-                .setNeutralButton("Xóa log", (dialog, which) -> activity.deleteFile(REPORT))
-                .setPositiveButton("Chia sẻ…", (dialog, which) -> {
+                .setNegativeButton(local(activity, "Đóng", "Close"), null)
+                .setNeutralButton(local(activity, "Xóa log", "Delete report"), (dialog, which) -> activity.deleteFile(REPORT))
+                .setPositiveButton(local(activity, "Chia sẻ…", "Share…"), (dialog, which) -> {
                     Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(Intent.EXTRA_TEXT, preview);
-                    activity.startActivity(Intent.createChooser(send, "Chia sẻ báo cáo lỗi"));
+                    activity.startActivity(Intent.createChooser(send, local(activity, "Chia sẻ báo cáo lỗi", "Share error report")));
                 }).show();
         } catch (Exception ignored) { /* if no report can be read just return to game */ }
     }

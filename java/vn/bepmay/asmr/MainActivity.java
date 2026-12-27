@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
         } catch (RuntimeException | LinkageError error) {
             Log.e(TAG, "Could not start Android WebView", error);
             KitchenApp.record(this, "webview_start", error);
-            showUnavailable("Không mở được bộ hiển thị của game. Anh cập nhật hoặc bật lại Android System WebView rồi thử lại nhé.");
+            showUnavailable(KitchenApp.local(MainActivity.this, "Không mở được bộ hiển thị của game. Anh cập nhật hoặc bật lại Android System WebView rồi thử lại nhé.", "Please enable or update Android System WebView and try again."));
         }
     }
 
@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
 
         @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
             if (req.isForMainFrame()) root.post(() -> {
-                if (game == view) showUnavailable("Không tải được màn chơi. Anh thử lại hoặc cài lại từ file APK.");
+                if (game == view) showUnavailable(KitchenApp.local(MainActivity.this, "Không tải được màn chơi. Anh thử lại hoặc cài lại từ file APK.", "Could not load the game. Please retry or reinstall the app."));
             });
         }
 
@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
                     restarted = true;
                     root.post(() -> { if (!isFinishing() && !isDestroyed()) showGame(); });
                 } else {
-                    root.post(() -> { if (!isFinishing() && !isDestroyed()) showUnavailable("Màn chơi vừa bị dừng. Anh bấm Thử lại nhé."); });
+                    root.post(() -> { if (!isFinishing() && !isDestroyed()) showUnavailable(KitchenApp.local(MainActivity.this, "Màn chơi vừa bị dừng. Anh bấm Thử lại nhé.", "The game stopped. Tap Retry.")); });
                 }
             }
             return true;
@@ -113,13 +113,13 @@ public class MainActivity extends Activity {
         text.setGravity(Gravity.CENTER);
         text.setTextColor(Color.rgb(92, 52, 77));
         Button retry = new Button(this);
-        retry.setText("Thử lại");
+        retry.setText(KitchenApp.local(MainActivity.this, "Thử lại", "Retry"));
         retry.setOnClickListener(v -> { restarted = false; showGame(); immerse(); });
         panel.addView(text);
         panel.addView(retry);
         if (KitchenApp.hasReport(this)) {
             Button report = new Button(this);
-            report.setText("Xem báo cáo lỗi");
+            report.setText(KitchenApp.local(MainActivity.this, "Xem báo cáo lỗi", "View error report"));
             report.setOnClickListener(v -> KitchenApp.showReport(this));
             panel.addView(report);
         }
