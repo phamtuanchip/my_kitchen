@@ -52,7 +52,7 @@ with sync_playwright() as w:
     p.locator('#closebook').click()
     gesture(center(p,'#served .food'),center(p,'#cat'))
     assert p.locator('#cat').evaluate("c=>c.classList.contains('chew')")
-    assert p.locator('#taste').inner_text()=='Mây đang nhai…'
+    assert p.locator('#taste').inner_text()=='Mèo đang nhai…'
     assert p.locator('#mayvoice').evaluate('a=>a.paused')
     assert p.locator('#served .food').count()==0
     assert p.evaluate("['scoop','dropSoft','soft'].every(k=>window.fxEvents.includes(k))")
@@ -108,7 +108,7 @@ with sync_playwright() as w:
         p.locator('#taste').click()
         if g=='Đồ uống':
             assert p.locator('#cat').evaluate("c=>c.classList.contains('sip') && !c.classList.contains('chew')")
-            assert p.locator('#taste').inner_text()=='Mây đang uống…'
+            assert p.locator('#taste').inner_text()=='Mèo đang uống…'
             assert p.locator('#cat .sip-straw').evaluate("s=>getComputedStyle(s).opacity")=='1'
         p.wait_for_function("!document.querySelector('#cat').classList.contains('chew') && !document.querySelector('#cat').classList.contains('sip')")
     assert p.locator('#served .food').count()==0
@@ -117,9 +117,11 @@ with sync_playwright() as w:
     assert p.locator('#served .food').count()==5
     p.screenshot(path=str(root/'dist'/'Bep-May-Demo-Touch.png'))
     changes=p.evaluate('''() => {
-      let clips=Array.from({length:17},()=>pickVoice("nho")[3]);
-      return new Set(clips.slice(0,8)).size===8 && new Set(clips.slice(8,16)).size===8
-          && clips[7]!==clips[8] && clips[15]!==clips[16];
+      const n=BEP_VOICE.nho.filter(c=>!c[3].includes("Mây")).length;
+      let clips=Array.from({length:2*n+1},()=>pickVoice("nho")[3]);
+      if(clips.some(s=>s.includes("Mây")))return false;
+      return new Set(clips.slice(0,n)).size===n && new Set(clips.slice(n,2*n)).size===n
+          && clips[n-1]!==clips[n] && clips[2*n-1]!==clips[2*n];
     }''')
     assert changes
     p.reload()
@@ -168,7 +170,7 @@ with sync_playwright() as w:
     c.set_offline(True)
     p.locator('#suggest').tap()
     first=p.locator('#foods .suggested').first.get_attribute('data-food-id')
-    assert p.locator('#hint').inner_text().startswith('Mây gợi ý ')
+    assert p.locator('#hint').inner_text().startswith('Bạn mèo gợi ý ')
     assert p.locator('#served .food').count()==0
     p.locator('#suggest').tap()
     second=p.locator('#foods .suggested').first.get_attribute('data-food-id')
@@ -204,6 +206,76 @@ with sync_playwright() as w:
     c.set_offline(False)
     p.set_viewport_size({'width':800,'height':480})
     assert p.locator('footer').bounding_box()['y']+p.locator('footer').bounding_box()['height']<=480
+    p.locator('#openbook').tap()
+    p.get_by_role('button',name='Yêu thích: Bánh flan',exact=True).tap()
+    p.locator('#closebook').tap()
+    p.set_viewport_size({'width':1280,'height':800})
+    p.goto(url)
+    for control in ['audio','music','voice']:
+        if p.locator('#'+control).get_attribute('aria-pressed')=='true':
+            p.locator('#'+control).tap()
+    if center(p,'#spoon-grip')[0]<center(p,'#spoon-tip')[0]:
+        p.locator('#handed').tap()
+    c.set_offline(True)
+    def feed_path():
+        grip,approach,item,_=scoop_path(0)
+        tip=center(p,'#spoon-tip')
+        mouth=center(p,'#cat .bite')
+        return grip,approach,item,tuple(mouth[i]+grip[i]-tip[i] for i in range(2))
+    def served():
+        return p.locator('#served .food').evaluate_all('nodes=>nodes.map(n=>n.dataset.foodId)')
+    for pal in ['cat','dog','bear']:
+        p.locator('#friends').tap()
+        choice=p.locator('#portraits [data-pal="'+pal+'"]')
+        choice.tap()
+        assert p.locator('#cat').get_attribute('data-pal')==pal
+        for tab,action in [(0,'chew'),(3,'sip')]:
+            p.locator('#categories button').nth(tab).tap()
+            grip,approach,item,mouth=feed_path()
+            print(pal,action,grip,approach,item,mouth,plate,flush=True)
+            route(grip,approach,item,(650,120))
+            assert not served() and not p.evaluate('!!tasting')
+            route(grip,mouth)
+            assert not p.evaluate('!!tasting')
+            for event,point in [('touchStart',grip),('touchMove',approach),('touchMove',item),('touchMove',mouth)]:
+                touch.send('Input.dispatchTouchEvent',{'type':event,'touchPoints':[dict(zip(('x','y'),point))]})
+            p.wait_for_selector('#cat.inviting')
+            touch.send('Input.dispatchTouchEvent',{'type':'touchCancel','touchPoints':[]})
+            assert not p.evaluate('!!tasting || !!drag')
+            scoop_to_plate()
+            old=served()
+            assert len(old)==1
+            wanted=p.locator('#foods [data-slot="0"]').get_attribute('data-food-id')
+            route(*feed_path())
+            assert p.evaluate('tasting?.food[0]')==wanted and wanted
+            assert p.locator('#cat.'+action).count()==1
+            p.locator('#friends').tap()
+            assert not p.locator('#chooser').is_visible()
+            route(*feed_path())
+            assert served()==old and p.evaluate('tasting.food[0]')==wanted
+            p.wait_for_function('!tasting')
+            gesture(center(p,'#served .food'),center(p,'#cat'))
+            assert p.locator('#cat.'+action).count()==1 and not served()
+            p.wait_for_function('!tasting')
+    for _ in range(5):
+        scoop_to_plate()
+    old=served()
+    assert len(old)==5
+    route(*feed_path())
+    assert p.evaluate('tasting.type')=='sip' and served()==old
+    c.set_offline(False)
+    p.reload()
+    assert p.locator('#cat').get_attribute('data-pal')=='bear'
+    assert p.evaluate("favorites.has('flan') && seen.has('flan') && seen.size>=3")
+    for width,height in [(800,480),(1024,600),(1280,800)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        p.locator('#friends').tap()
+        assert p.evaluate('''[...document.querySelectorAll('header button,#portraits button,#chooser')].every(n=>{
+            const r=n.getBoundingClientRect();
+            return r.x>=0 && r.y>=0 && r.right<=innerWidth && r.bottom<=innerHeight && n.scrollWidth<=n.clientWidth+1;
+        })''')
+        p.locator('#chooser form button').tap()
+    print('PASS: three friends, both routes, food and drink, cancellation, busy and full plate, persistence and layout')
     assert not errors, errors
     print('PASS: precise touch selects two different fruits, zero layout reads during drag, offline ASMR bank decoded; mango/grape/watermelon have separate impact textures, animated bite, scoop/drop cues, separate chewing and sipping animations, voice waits for chew, 160 voice lines, real audio playback, caption, voice mute persistence, no repeated lines within each round, grip-only drag with touch in both orientations, local hand preference, feeding, independent music mute, four menus, 20 items, no early collectible, save persistence, mute persistence, plate capacity, tablet layouts 1280x800 and 800x480.')
     b.close()
