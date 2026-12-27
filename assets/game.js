@@ -159,6 +159,10 @@ function speakFood(clip){
   track.volume=.12;
   voicePlayer.play().then(()=>{
    if(activeVoice!==q)return;
+   // Rendering may stall while the decoder continues into the next line.
+   clearTimeout(q.timer);
+   const remaining=Math.min(duration,Math.max(0,stopAt-voicePlayer.currentTime));
+   q.timer=setTimeout(()=>endVoice(q),Math.ceil(remaining*1000)+25);
    const tick=()=>{
     if(activeVoice!==q)return;
     if(voicePlayer.currentTime>=stopAt||voicePlayer.ended){endVoice(q);return;}

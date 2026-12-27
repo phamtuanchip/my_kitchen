@@ -35,6 +35,16 @@ with sync_playwright() as w:
         p.wait_for_function("activeVoice && !voicePlayer.paused && voicePlayer.currentTime>0")
         assert '/en-' in p.locator('#mayvoice').get_attribute('src')
         p.wait_for_function('!activeVoice')
+    # A throttled renderer must not let the next line leak into playback.
+    p.evaluate('''() => {
+      window.restoreFrame = window.requestAnimationFrame;
+      window.requestAnimationFrame = () => 0;
+      speakFood(window.BEP_VOICE_EN.xoai[1]);
+    }''')
+    p.wait_for_function('activeVoice && !voicePlayer.paused', polling=20)
+    p.wait_for_function('!activeVoice && voicePlayer.paused', polling=20, timeout=2300)
+    assert p.evaluate('voicePlayer.currentTime < window.BEP_VOICE_EN.xoai[2][1]')
+    p.evaluate('() => {window.requestAnimationFrame = window.restoreFrame;}')
     p.locator('#friends').tap()
     p.locator('#language').tap()
     assert p.title()=='Bếp Mây'
