@@ -7,6 +7,7 @@ root=Path(__file__).resolve().parents[1]
 banks=root/'assets/voice'
 vi=json.loads((banks/'clips.js').read_text('utf8').split('=',1)[1].strip().rstrip(';'))
 en=json.loads((banks/'clips-en.js').read_text('utf8').split('=',1)[1].strip().rstrip(';'))
+assert 'Mmm,' not in str(en)
 assert en.keys()==vi.keys() and len(en)==20
 for pack in [en,vi]:
     for food,lines in pack.items():
