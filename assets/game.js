@@ -45,7 +45,7 @@ let tasting=null;
 const TASTE_MS={soft:1840,mango:1690,fruit:2030,melon:2030,grape:1700,pop:1890,crunch:2050,sip:1770};
 let fxBuffer=null,fxLoading=false,queuedFx=null;
 function warmFx(){
- if(fxLoading||fxBuffer||!window.BEP_FX)return;
+ if(!enabled||fxLoading||fxBuffer||!window.BEP_FX)return;
  try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   if(!ctx){ctx=new AC();fxBus=ctx.createGain();fxBus.gain.value=enabled?.93:0;fxBus.connect(ctx.destination);}
@@ -53,7 +53,7 @@ function warmFx(){
   const packed=atob(window.BEP_FX.ogg),bytes=new Uint8Array(packed.length);
   for(let i=0;i<bytes.length;i++)bytes[i]=packed.charCodeAt(i);
   ctx.decodeAudioData(bytes.buffer).then(buffer=>{
-   fxBuffer=buffer;const q=queuedFx;queuedFx=null;
+   fxBuffer=buffer;delete window.BEP_FX.ogg;const q=queuedFx;queuedFx=null;
    if(q&&performance.now()-q.time<220)audio(q.type);
   }).catch(()=>{}).finally(()=>{fxLoading=false});
  }catch(_){fxLoading=false;}
@@ -61,7 +61,7 @@ function warmFx(){
 if('requestIdleCallback' in window)requestIdleCallback(warmFx,{timeout:650});else setTimeout(warmFx,120);
 function audio(type){
  if(!enabled)return;
- if(!ctx||!fxBuffer){queuedFx={type,time:performance.now()};return;}
+ if(!ctx||!fxBuffer){queuedFx={type,time:performance.now()};warmFx();return;}
  try{
   if(ctx.state==='suspended')ctx.resume().catch(()=>{});
   const cue=window.BEP_FX.clips[type];if(!cue)return;
@@ -197,9 +197,20 @@ for(const [id,[name]] of Object.entries(pals)){
  el('portraits').append(b);
 }
 showPal();
-el('friends').onclick=()=>{
+// A captured touch drag can suppress the next compatibility click.
+function onTap(button, run) {
+ let lastTouch=-Infinity;
+ button.onpointerup=e=>{
+  if(e.pointerType!=='touch'||!e.isPrimary||drag||
+     !button.contains(document.elementFromPoint(e.clientX,e.clientY)))return;
+  lastTouch=e.timeStamp;
+  run();
+ };
+ button.onclick=e=>{if(e.detail===0||e.timeStamp-lastTouch>450)run();};
+}
+onTap(el('friends'),()=>{
  if(!drag&&!tasting&&!activeVoice)el('chooser').showModal();
-};
+});
 function friendName(){return 'bạn '+pals[pal][0].toLowerCase();}
 function setHint(s){el('hint').textContent=s;}
 function renderActions(){
@@ -384,7 +395,7 @@ data.forEach((g,i)=>{
  const b=document.createElement('button');b.style.setProperty('--tint',g.tint);
  const icon=document.createElement('span');icon.className='ico';icon.setAttribute('aria-hidden','true');icon.textContent=g.icon;
  const label=document.createElement('span');label.textContent=g.name;b.append(icon,label);
- b.onclick=()=>{if(drag)return;suggestion=null;category=i;audio('tab');renderBowl();renderActions();setHint('Múc '+g.name.toLocaleLowerCase('vi')+', đưa tới miệng hoặc đĩa.');};
+ onTap(b,()=>{if(drag)return;suggestion=null;category=i;audio('tab');renderBowl();renderActions();setHint('Múc '+g.name.toLocaleLowerCase('vi')+', đưa tới miệng hoặc đĩa.');});
  el('categories').append(b);
 });
 el('suggest').onclick=()=>{
