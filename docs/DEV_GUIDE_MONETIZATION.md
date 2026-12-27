@@ -1,7 +1,7 @@
 # Dev Guide — AdMob + Remove Ads
 **Bếp Mây ASMR / KING PLAY STUDIO — v1.0, 27/12/2026**
 
-> Thiết kế và checklist triển khai, chưa bật quảng cáo thật, chưa tạo sản phẩm thanh toán thật, chưa nộp Play. Áp dụng cho Bếp Mây (Android Java/WebView, package `vn.bepmay.asmr`) và làm chuẩn tham khảo cho Bé Xinh Thời Trang (Flutter). Tách khỏi hotfix âm thanh #10. Ticket monetization: [#11](https://github.com/phamtuanchip/my_kitchen/issues/11).
+> Thiết kế và checklist triển khai, chưa bật quảng cáo thật, chưa tạo sản phẩm thanh toán thật, chưa nộp Play. Áp dụng cho Bếp Mây (Android Java/WebView, package `vn.edu.fiveminutes.bepmay`) và làm chuẩn tham khảo cho Bé Xinh Thời Trang (Flutter). Tách khỏi hotfix âm thanh #10. Ticket monetization: [#11](https://github.com/phamtuanchip/my_kitchen/issues/11).
 
 ## 1. Business model và dòng tiền
 
