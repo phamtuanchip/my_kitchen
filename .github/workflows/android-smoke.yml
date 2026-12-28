@@ -70,7 +70,7 @@ jobs:
           adb shell getprop ro.build.version.release
           adb shell dumpsys webviewupdate | grep 'Current WebView package' || true
           adb install --no-incremental -r dist/Bep-May-ASMR.apk
-          package=vn.bepmay.asmr
+          package=vn.edu.fiveminutes.bepmay
           assert_game_ready() {
             for i in $(seq 1 10); do
               adb shell rm -f /sdcard/kitchen-smoke.xml
@@ -97,13 +97,13 @@ jobs:
             return 1
           }
           adb shell am force-stop "$package"
-          adb shell am start -W "$package/.MainActivity"
+          adb shell am start -W "$package/vn.bepmay.asmr.MainActivity"
           assert_game_ready
           adb shell input keyevent KEYCODE_HOME
-          adb shell am start -W "$package/.MainActivity"
+          adb shell am start -W "$package/vn.bepmay.asmr.MainActivity"
           assert_game_ready
           adb shell am force-stop "$package"
-          adb shell am start -W "$package/.MainActivity"
+          adb shell am start -W "$package/vn.bepmay.asmr.MainActivity"
           assert_game_ready
           python3 tests/android_ui_target.py 'Gợi ý món( cho Mây)?|Suggest' --tap
           python3 tests/android_ui_target.py 'Bỏ vào đĩa|Add to plate' --tap
@@ -113,7 +113,7 @@ jobs:
           python3 tests/android_ui_target.py '★ Yêu thích|Yêu thích|★ Favourites|Favourites' --tap
           python3 tests/android_ui_target.py 'Bỏ yêu thích: .+|Remove favourite: .+'
           adb shell am force-stop "$package"
-          adb shell am start -W "$package/.MainActivity"
+          adb shell am start -W "$package/vn.bepmay.asmr.MainActivity"
           assert_game_ready
           python3 tests/android_ui_target.py 'Sổ món( đã nếm)?|Food book' --tap
           python3 tests/android_ui_target.py 'Bỏ yêu thích: .+|Remove favourite: .+'

@@ -1,7 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.bepmay.asmr" android:versionCode="11" android:versionName="1.0.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.edu.fiveminutes.bepmay" android:versionCode="12" android:versionName="1.0.0">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="36"/>
-    <application android:name=".KitchenApp" android:label="@string/app_name" android:icon="@mipmap/bep_may" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity android:name=".MainActivity" android:screenOrientation="landscape" android:exported="true">
+    <application android:name="vn.bepmay.asmr.KitchenApp" android:label="@string/app_name" android:icon="@mipmap/bep_may" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name="vn.bepmay.asmr.MainActivity" android:screenOrientation="landscape" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
     </application>

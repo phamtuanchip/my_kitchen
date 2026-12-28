@@ -1,3 +1,5 @@
+> Từ 1.0.0 (12), applicationId là `vn.edu.fiveminutes.bepmay`. Cài mới song song với `vn.bepmay.asmr` (0.1.9). Không gỡ, xóa dữ liệu hoặc tự chuyển sổ của ứng dụng cũ. Giữ khóa ký gốc. Tên lớp Java không đổi. Kiểm tra package trong cả APK và AAB trước khi phát hành.
+
 # Phát hành Bếp Mây ASMR
 Dùng Python 3 để đóng gói theo build.sh. Trước khi phát hành, chạy `python3 tools/package_assets.py dist/Bep-May-ASMR.apk` trên APK đã ký và thử phát lời thoại trên Android khi tắt nhạc và ASMR.
 
@@ -8,4 +10,4 @@ Dùng Python 3 để đóng gói theo build.sh. Trước khi phát hành, chạy
 5. Link cố định cho người chơi: [Trang tải bản mới nhất](https://github.com/phamtuanchip/my_kitchen/releases/latest).
 
 ## Khi app tự thoát
-Nếu app đã khởi tạo và lưu được lỗi, mở lại sẽ thấy **Báo cáo lỗi trên máy** để đọc, xóa hoặc chia sẻ. Game không gửi log nền. Nếu app thoát trước khi thấy báo cáo, dùng Android Platform Tools từ máy tính được chủ thiết bị cho phép: kết nối ADB, mở app trên điện thoại, chạy `adb logcat -d -b crash`, rồi chỉ gửi khối có `vn.bepmay.asmr`. Kiểm tra và xóa thông tin nhạy cảm trước khi chia sẻ.
+Nếu app đã khởi tạo và lưu được lỗi, mở lại sẽ thấy **Báo cáo lỗi trên máy** để đọc, xóa hoặc chia sẻ. Game không gửi log nền. Nếu app thoát trước khi thấy báo cáo, dùng Android Platform Tools từ máy tính được chủ thiết bị cho phép: kết nối ADB, mở app trên điện thoại, chạy `adb logcat -d -b crash`, rồi chỉ gửi khối có `vn.edu.fiveminutes.bepmay`. Kiểm tra và xóa thông tin nhạy cảm trước khi chia sẻ.
