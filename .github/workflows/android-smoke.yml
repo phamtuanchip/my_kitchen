@@ -8,11 +8,15 @@ on:
 permissions:
   contents: read
 jobs:
-  android:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check Test Lab routing and scripted smoke coverage
+        run: python3 -m unittest discover -s tests -p test_testlab_smoke.py
       - name: Set up Android SDK command-line tools
         run: |
           set -euo pipefail
@@ -36,9 +40,101 @@ jobs:
           export BEP_KEY_PASS="$(openssl rand -hex 16)"
           keytool -genkeypair -storetype PKCS12 -keystore "$BEP_KEYSTORE" -storepass:env BEP_KEY_PASS -alias bep-may -keyalg RSA -keysize 2048 -validity 2 -dname CN=Kitchen-CI
           ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar" ./build.sh
+      - name: Upload the single smoke-test APK for cloud tests
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kitchen-smoke-${{ github.run_id }}
+          path: dist/Bep-May-ASMR.apk
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+  testlab:
+    needs: build
+    # Never mint an OIDC credential in a PR. The cloud trust policy must also
+    # restrict the repository ID, this workflow, event, and approved ref.
+    if: >-
+      ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+          vars.FTL_ENABLED == 'true' && vars.FTL_PROJECT_ID != '' &&
+          vars.FTL_WORKLOAD_IDENTITY_PROVIDER != '' && vars.FTL_SERVICE_ACCOUNT != '' &&
+          vars.FTL_DEVICE_MODEL != '' && vars.FTL_DEVICE_VERSION == '35' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      fallback: ${{ steps.smoke.outputs.fallback }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: kitchen-smoke-${{ github.run_id }}
+          path: dist
+      - name: Authenticate only to the dedicated unbilled project
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        id: auth
+        continue-on-error: true
+        with:
+          project_id: ${{ vars.FTL_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.FTL_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.FTL_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 3600s
+      - name: Set up gcloud
+        if: steps.auth.outcome == 'success'
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        id: gcloud
+        continue-on-error: true
+      - name: Run strict scripted Firebase Test Lab smoke
+        id: smoke
+        env:
+          FTL_PROJECT_ID: ${{ vars.FTL_PROJECT_ID }}
+          FTL_DEVICE_MODEL: ${{ vars.FTL_DEVICE_MODEL }}
+          FTL_DEVICE_VERSION: ${{ vars.FTL_DEVICE_VERSION }}
+          FTL_AUTH_READY: ${{ steps.auth.outcome == 'success' && steps.gcloud.outcome == 'success' }}
+          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python3 tools/testlab_smoke.py
+  emulator:
+    needs: [build, testlab]
+    if: >-
+      ${{ always() && needs.build.result == 'success' &&
+          (needs.testlab.result == 'skipped' ||
+           (needs.testlab.result == 'success' && needs.testlab.outputs.fallback == 'true')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: kitchen-smoke-${{ github.run_id }}
+          path: dist
+      - name: Report fallback
+        run: |
+          echo "Provider: GitHub-hosted Android emulator." >> "$GITHUB_STEP_SUMMARY"
+          echo "Test Lab not trusted/configured, unbilled status unverified or confirmed quota/device infrastructure unavailable; no Test Lab pass claimed." >> "$GITHUB_STEP_SUMMARY"
+      - name: Set up Android SDK command-line tools
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/kitchen-sdk"
+          mkdir -p "$sdk/cmdline-tools"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/cmdline.zip"
+          unzip -q "$RUNNER_TEMP/cmdline.zip" -d "$sdk/cmdline-tools"
+          mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+          export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          (set +o pipefail; yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --licenses) >/dev/null
       - name: Test Android 15 tablet-sized layout, offline launch and resume
         run: |
           set -euo pipefail
+          started=$SECONDS
           sudo chmod a+rw /dev/kvm
           image='system-images;android-35;google_apis;x86_64'
           sdkmanager "emulator" "platform-tools" "$image"
@@ -51,7 +147,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx kitchen_ci
           "$ANDROID_HOME/emulator/emulator" -avd kitchen_ci -no-snapshot -no-window -no-audio -no-boot-anim -no-metrics -cores 2 -memory 2048 -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator_pid=$!
-          trap 'tail -50 "$RUNNER_TEMP/emulator.log" | grep -vE "adb public key|adb.pubkey=" || true; adb logcat -d -b crash || true' EXIT
+          trap 'status=$?; tail -50 "$RUNNER_TEMP/emulator.log" | grep -vE "adb public key|adb.pubkey=" || true; adb logcat -d -b crash || true; printf "Emulator result exit code %s; duration %ss.\n" "$status" "$((SECONDS-started))" >> "$GITHUB_STEP_SUMMARY"; exit "$status"' EXIT
           timeout 240 bash -c 'until adb get-state 2>/dev/null | grep -Fxq device; do kill -0 "$1" || exit 1; sleep 3; done' _ "$emulator_pid"
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
           # Run the same app in a 1280 × 800 landscape tablet-sized Android display.
@@ -117,3 +213,28 @@ jobs:
           assert_game_ready
           python3 tests/android_ui_target.py 'Sổ món( đã nếm)?|Food book' --tap
           python3 tests/android_ui_target.py 'Bỏ yêu thích: .+|Remove favourite: .+'
+  android:
+    # Preserve the historical required check name and require either a genuine
+    # Test Lab pass or an emulator pass after an explicitly allowed fallback.
+    needs: [build, testlab, emulator]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      BUILD_RESULT: ${{ needs.build.result }}
+      TESTLAB_RESULT: ${{ needs.testlab.result }}
+      FALLBACK: ${{ needs.testlab.outputs.fallback }}
+      EMULATOR_RESULT: ${{ needs.emulator.result }}
+    steps:
+      - name: Enforce the Android device gate
+        run: |
+          set -euo pipefail
+          test "$BUILD_RESULT" = success
+          if [ "$TESTLAB_RESULT" = success ] && [ "$FALLBACK" = false ] && [ "$EMULATOR_RESULT" = skipped ]; then
+            echo "Firebase Test Lab device assertions passed."
+          elif { [ "$TESTLAB_RESULT" = skipped ] || { [ "$TESTLAB_RESULT" = success ] && [ "$FALLBACK" = true ]; }; } && [ "$EMULATOR_RESULT" = success ]; then
+            echo "GitHub-hosted emulator device assertions passed."
+          else
+            echo "Android device test did not pass; refusing to mask failures."
+            exit 1
+          fi
